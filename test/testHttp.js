@@ -13,12 +13,16 @@ function makeInstance(client) {
     inst.client = client;
     inst.emit = (event, payload) => emitted.push([event, payload]);
     inst.buildControlPayload = settings => settings;
+    const timers = [];
     inst.adapter = {
-        setTimeout: () => 'ping-timer',
+        setTimeout: (fn, ms) => {
+            timers.push(ms);
+            return 'ping-timer';
+        },
         clearTimeout: () => {},
         setStateAsync: async () => {},
     };
-    return { inst, emitted };
+    return { inst, emitted, timers };
 }
 
 describe('http - control', () => {
@@ -57,6 +61,35 @@ describe('http - control', () => {
         await inst.control({ om: 't' });
 
         expect(emitted.filter(([event]) => event === 'error')).to.deep.equal([['error', 'Cannot parse: not-json']]);
+    });
+
+    it('polls again shortly after a control, not a full aliveTimeout later (GitHub #414)', async () => {
+        // main.js waits up to CONFIRM_TIMEOUT (10 s) for a status frame reporting the written value.
+        // The HTTP path has no push channel, so that frame can only come from a poll. Re-arming the
+        // poll at aliveTimeout (30 s by default) would put it outside the window and make every
+        // single control write warn "No status update from the device", although the device applied
+        // the value. Regression guard for exactly that.
+        const { inst, timers } = makeInstance({
+            key: Buffer.alloc(16, 1),
+            setValues: async () => JSON.stringify({ pwr: '1' }),
+        });
+
+        await inst.control({ pwr: '1' });
+
+        expect(timers).to.deep.equal([2000]);
+        expect(timers[0]).to.be.below(inst.aliveTimeout);
+    });
+
+    it('never delays the follow-up poll beyond a shorter configured aliveTimeout', async () => {
+        const { inst, timers } = makeInstance({
+            key: Buffer.alloc(16, 1),
+            setValues: async () => JSON.stringify({ pwr: '1' }),
+        });
+        inst.aliveTimeout = 500;
+
+        await inst.control({ pwr: '1' });
+
+        expect(timers).to.deep.equal([500]);
     });
 
     it('rejects a control command while the client is not built yet', async () => {

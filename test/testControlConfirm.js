@@ -9,6 +9,7 @@ class FakePurifier extends EventEmitter {
     constructor() {
         super();
         lastPurifier = this;
+        /** @type {(settings?: any) => Promise<any>} */
         this.controlResult = () => Promise.resolve({ status: 'success' });
     }
     control(settings) {
@@ -23,7 +24,7 @@ function createFakeAdapter() {
     const adapter = {
         namespace: 'philips-air.0',
         config: { host: '127.0.0.1', model: 'AC2889', protocol: 'coap' },
-        warnings: [],
+        warnings: /** @type {string[]} */ ([]),
         timers: new Map(),
         nextTimer: 1,
         log: {
@@ -49,7 +50,7 @@ function createFakeAdapter() {
 function stub(modulePath, exports) {
     const resolved = require.resolve(modulePath);
     const previous = require.cache[resolved];
-    require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports };
+    require.cache[resolved] = /** @type {any} */ ({ id: resolved, filename: resolved, loaded: true, exports });
     return () => {
         if (previous) {
             require.cache[resolved] = previous;

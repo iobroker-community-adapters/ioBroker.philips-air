@@ -115,7 +115,9 @@ describe('control confirmation (GitHub #414)', () => {
         write('childLock', true);
         await flush();
         expect(adapter.timers.size).to.equal(1);
-        expect([...adapter.timers.values()][0].ms).to.equal(10000);
+        // Quiet wait on the first frame: max(CONFIRM_MIN_WAIT, 10 x aliveTimeout) = 300 s here - the
+        // same silence the CoAP transport tolerates before probing (staleTimeout).
+        expect([...adapter.timers.values()][0].ms).to.equal(300000);
         await report({ childLock: true });
         expect(adapter.timers.size).to.equal(0);
         fireTimers();
@@ -141,23 +143,55 @@ describe('control confirmation (GitHub #414)', () => {
         expect(adapter.warnings).to.deep.equal([]);
     });
 
-    it('warns with the reported value when the value still differs at the timeout', async () => {
+    it('warns with the reported value when the value still differs after the grace period', async () => {
         write('childLock', true);
         await flush();
         await report({ childLock: false });
+        fireTimers(); // the grace timer, not the quiet wait
+        expect(adapter.warnings).to.deep.equal([
+            'Device accepted childLock=true but did not apply it (reports false)',
+        ]);
+    });
+
+    it('does not warn when no status frame arrives at all (GitHub #415)', async () => {
+        // Measured on an AC2889/10: the CoAP observe stream stayed quiet for 55 s after subscribing,
+        // and on HTTP the confirmation cannot arrive before the next poll. Silence describes the
+        // connection, not the command - so the wait is given up quietly.
+        write('childLock', true);
+        await flush();
+        fireTimers();
+        expect(adapter.warnings).to.deep.equal([]);
+    });
+
+    it('grants a grace period after a frame still reported the old value', async () => {
+        write('childLock', true);
+        await flush();
+        expect([...adapter.timers.values()][0].ms).to.equal(300000);
+        await report({ childLock: false });
+        // The mismatching frame replaces the quiet wait with the shorter grace timer.
+        expect(adapter.timers.size).to.equal(1);
+        expect([...adapter.timers.values()][0].ms).to.equal(30000);
+        expect(adapter.warnings).to.deep.equal([]);
+    });
+
+    it('keeps the grace timer running when further frames still report the old value', async () => {
+        write('childLock', true);
+        await flush();
+        await report({ childLock: false });
+        const graceHandle = [...adapter.timers.keys()][0];
+        await report({ childLock: false });
+        expect([...adapter.timers.keys()]).to.deep.equal([graceHandle]);
         fireTimers();
         expect(adapter.warnings).to.deep.equal([
             'Device accepted childLock=true but did not apply it (reports false)',
         ]);
     });
 
-    it('warns when no status frame arrives at all', async () => {
+    it('derives the quiet wait from aliveTimeout when that is long', async () => {
+        adapter.config.aliveTimeout = 90000;
         write('childLock', true);
         await flush();
-        fireTimers();
-        expect(adapter.warnings).to.deep.equal([
-            'No status update from the device within 10s after writing childLock; the command may have been ignored',
-        ]);
+        expect([...adapter.timers.values()][0].ms).to.equal(900000);
     });
 
     it('replaces the pending entry on a new write to the same state', async () => {

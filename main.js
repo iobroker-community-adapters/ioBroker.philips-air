@@ -46,13 +46,21 @@ const loggedUnknownKeys = new Set();
 // (GitHub #414) - "success" only means "request parsed". The real confirmation is a status frame that
 // reports the written value. Written control states wait here (keyed by state id, e.g.
 // "control.childLock") for that frame.
-/** @typedef {{ name: string, expected: any, lastReported: any, timer: any }} PendingControl */
+// A written control runs through two phases, both shaped by what real devices do:
+//  - 'waiting': not a single frame has arrived yet. The first one can take a long time - an AC2889/10
+//    kept its CoAP observe stream quiet for 55 s after subscribing and, when idle, reports in bursts
+//    every ~180 s; on HTTP the state is only learned from the next poll. Silence says nothing about
+//    the command, so this phase NEVER warns; after confirmMaxWait() the entry is dropped quietly.
+//  - 'grace': a frame arrived but still reported the old value. That is no proof either, because a
+//    heartbeat can be sent just before the device applies the value. The device gets CONFIRM_GRACE
+//    more to report the new value; only then a warning is logged.
+/** @typedef {{ name: string, expected: unknown, lastReported: unknown, timer: unknown, phase: 'waiting' | 'grace' }} PendingControl */
 /** @type {Map<string, PendingControl>} */
 const pendingControls = new Map();
-// How long a written control waits for a status frame with the new value before a warning is logged.
-// Generous on purpose: a mismatching frame (e.g. a heartbeat sent just before the device applies the
-// value) only updates lastReported, and devices that push rarely must not produce false warnings.
-const CONFIRM_TIMEOUT = 10000;
+// Extra time granted after a frame still reported the old value.
+const CONFIRM_GRACE = 30000;
+// Lower bound for the quiet wait on the very first frame; see confirmMaxWait().
+const CONFIRM_MIN_WAIT = 120000;
 
 /**
  * Starts the adapter instance
@@ -167,9 +175,39 @@ async function setDeviceState(id, common, value) {
 }
 
 /**
+ * How long to wait quietly for the first status frame after a control: max(120 s, 10 x aliveTimeout),
+ * the same silence the CoAP transport tolerates before it probes the device (staleTimeout in
+ * lib/coap.js). Measured on a switched-off AC2889/10: it reports in bursts every ~180 s with 155-160 s
+ * of silence in between, and a command is only reflected in the next burst - there is no dedicated
+ * reaction frame. A bound of 120 s fell inside every gap and dropped a correct contradiction 267 ms
+ * before the frame arrived. On HTTP the frame cannot arrive later than the next poll, so
+ * 10 x aliveTimeout is ample there as well.
+ *
+ * @returns the wait in milliseconds
+ */
+function confirmMaxWait() {
+    const alive = parseInt(adapter.config.aliveTimeout, 10) || 30000;
+    return Math.max(CONFIRM_MIN_WAIT, alive * 10);
+}
+
+/**
+ * Does a reported value represent the written one? Compares the already mapped and coerced value, so
+ * a boolean state written as "1" or "true" still counts as a match.
+ *
+ * @param value the value reported by the device
+ * @param expected the written value
+ * @returns true if the device reports what was written
+ */
+function matchesExpected(value, expected) {
+    return typeof value === 'boolean'
+        ? value === (expected === true || expected === 'true' || Number(expected) === 1)
+        : String(value) === String(expected);
+}
+
+/**
  * Start waiting for the status frame that confirms a written control (see pendingControls). A
- * previous wait for the same state is replaced. On timeout only a warning is logged - no retry and no
- * reset of the state: a wrong reset is worse than a state that stays `ack:false`.
+ * previous wait for the same state is replaced. Nothing is ever reset and no command is retried: a
+ * wrong reset is worse than a state that stays `ack:false`.
  *
  * @param id the state id (e.g. "control.childLock")
  * @param name the control name used in the log
@@ -179,22 +217,18 @@ async function setDeviceState(id, common, value) {
 function expectControl(id, name, expected) {
     cancelPendingControl(id);
     /** @type {PendingControl} */
-    const pending = { name, expected, lastReported: undefined, timer: null };
+    const pending = { name, expected, lastReported: undefined, timer: null, phase: 'waiting' };
     pending.timer = adapter.setTimeout(() => {
         if (pendingControls.get(id) !== pending) {
             return;
         }
         pendingControls.delete(id);
-        if (pending.lastReported !== undefined) {
-            adapter.log.warn(
-                `Device accepted ${name}=${expected} but did not apply it (reports ${pending.lastReported})`,
-            );
-        } else {
-            adapter.log.warn(
-                `No status update from the device within ${CONFIRM_TIMEOUT / 1000}s after writing ${name}; the command may have been ignored`,
-            );
-        }
-    }, CONFIRM_TIMEOUT);
+        // Deliberately no warning: that no frame arrived at all describes the connection, not the
+        // command. A late frame could even carry a value the user changed on the device meanwhile.
+        adapter.log.debug(
+            `No status frame reported ${name} within ${confirmMaxWait() / 1000}s after writing it; stopped waiting for the confirmation`,
+        );
+    }, confirmMaxWait());
     pendingControls.set(id, pending);
     return pending;
 }
@@ -215,9 +249,10 @@ function cancelPendingControl(id, pending) {
 }
 
 /**
- * Compare a reported (already mapped and coerced) value with a pending control write. A match ends the
- * wait - the normal acknowledged state update already confirms it. A mismatch is only remembered: a
- * heartbeat can arrive just before the device applies the value.
+ * Compare a reported (already mapped and coerced) value with a pending control write. A match ends
+ * the wait - the normal acknowledged state update already confirms it. The first mismatching frame
+ * switches to the grace phase instead of warning; only if the value still differs when that elapses
+ * is a warning logged.
  *
  * @param id the state id
  * @param value the value just reported by the device
@@ -227,16 +262,26 @@ function confirmPendingControl(id, value) {
     if (!pending) {
         return;
     }
-    const expected = pending.expected;
-    const matches =
-        typeof value === 'boolean'
-            ? value === (expected === true || expected === 'true' || Number(expected) === 1)
-            : String(value) === String(expected);
-    if (matches) {
+    if (matchesExpected(value, pending.expected)) {
         cancelPendingControl(id, pending);
-    } else {
-        pending.lastReported = value;
+        return;
     }
+    pending.lastReported = value;
+    if (pending.phase !== 'waiting') {
+        // Already in the grace phase - keep the newest reported value and let the timer run out.
+        return;
+    }
+    pending.phase = 'grace';
+    adapter.clearTimeout(pending.timer);
+    pending.timer = adapter.setTimeout(() => {
+        if (pendingControls.get(id) !== pending) {
+            return;
+        }
+        pendingControls.delete(id);
+        adapter.log.warn(
+            `Device accepted ${pending.name}=${pending.expected} but did not apply it (reports ${pending.lastReported})`,
+        );
+    }, CONFIRM_GRACE);
 }
 
 /**

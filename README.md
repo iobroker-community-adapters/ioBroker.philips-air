@@ -90,7 +90,7 @@ Tested CX7550/01 functions:
 More details are documented in [docs/CX7550.md](docs/CX7550.md).
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 2.4.2 (2026-12-01)
 - (GermanBluefox) Warn when the device accepts a control command but does not apply it (#414)
 
 ### 2.4.1 (2026-11-17)
@@ -136,11 +136,6 @@ More details are documented in [docs/CX7550.md](docs/CX7550.md).
 - (tt-tom17) Fixed switches that did nothing when a script or visualisation wrote them as the text "true"/"false" instead of a real on/off value
 - (tt-tom17) Fixed devices connected via HTTP logging "Cannot parse: undefined" every time a command was sent; the device answer is now read correctly
 - (tt-tom17) Fixed devices using the HTTP protocol (for example the AC3829 and AC2729) that stopped connecting in version 1.4.0 and only logged "fetch failed (UND_ERR_SOCKET)"; requests are sent the way these devices expect again
-
-### 1.6.1 (2026-07-03)
-- (Holly86) Added support for Philips/Versuni CX3550/01 pedestal fan.
-- (Holly86) Added CX fan modes, oscillation, beep and read-only timer state.
-- (Holly86) Timer control is intentionally not exposed because local timer writes can switch the fan off.
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

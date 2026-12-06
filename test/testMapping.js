@@ -8,6 +8,9 @@ const {
     bestMatchingModels,
     resolveModel,
     DEFAULT_MODEL,
+    stateCommon,
+    decodeBitfield,
+    NEWGEN_ERROR,
 } = require('../lib/mapping');
 
 describe('mapping - renameReported (AC2889)', () => {
@@ -560,13 +563,20 @@ describe('mapping - AC3737', () => {
         renameReported(wet);
         expect(wet.error, 'none while the tank has water').to.equal('none');
 
-        // Only the two measured codes are listed. The classic table's 0x8000 / 0xc003 are NOT
-        // guessed in as their signed counterparts, so an unlisted code stays a number and
-        // updateStatus() reports it as 'unknown (<n>)' without raising the maintenance flag.
+        // Since GitHub #423 the register is decoded as a bit field, so the classic table's codes
+        // resolve too: -16381 = 0xC003 has bits 0/1 set. That is no longer guessing - an AC3421/13
+        // measured 0x8000 / 0xC001 / 0xC101, which shows the encoding (see NEWGEN_ERROR).
+        const filter = frame();
+        filter.D03240 = -16381;
+        renameReported(filter);
+        expect(filter.error, 'the classic pre-filter code resolves').to.equal('pre-filter must be cleaned');
+
+        // A code without the warning bit is still unknown and stays a number, so updateStatus()
+        // reports it as 'unknown (<n>)' without raising the maintenance flag.
         const other = frame();
-        other.D03240 = -16381;
+        other.D03240 = 12345;
         renameReported(other);
-        expect(other.error, 'an unmeasured code stays numeric').to.equal(-16381);
+        expect(other.error, 'a code without the warning bit stays numeric').to.equal(12345);
     });
 
     it('exposes the humidity target as a control and the sensors read-only', () => {
@@ -877,5 +887,75 @@ describe('mapping - renameReported reports what it actually renamed', () => {
     it('returns an empty set for a missing status', () => {
         const { renameReported } = createMapping('AC2889');
         expect([...renameReported(undefined)]).to.deep.equal([]);
+    });
+});
+
+describe('mapping - D03240 error bit field (GitHub #423)', () => {
+    // Measured on an AC3421/13: tank pulled, run dry, and both combined with a filter warning. The
+    // classic err table has carried 0x8000 "water tank open" and 0xC100 "no water" all along, so the
+    // register is bit-coded, not enumerated.
+    const cases = [
+        [0, 'none'],
+        [-32768, 'water tank open'],
+        [-16128, 'no water'],
+        [-16383, 'pre-filter must be cleaned'],
+        [-16381, 'pre-filter must be cleaned'],
+        [-16127, 'no water + pre-filter must be cleaned'],
+    ];
+
+    it('decodes every code measured on a device or listed in the classic table', () => {
+        for (const [raw, expected] of cases) {
+            expect(decodeBitfield(NEWGEN_ERROR, raw), `raw ${raw}`).to.equal(expected);
+        }
+    });
+
+    it('reports combined warnings instead of hiding them as unknown', () => {
+        // The whole point of the bit field: with an enumeration -16127 was "unknown (-16127)".
+        expect(decodeBitfield(NEWGEN_ERROR, -16127)).to.contain('no water');
+        expect(decodeBitfield(NEWGEN_ERROR, -16127)).to.contain('pre-filter');
+    });
+
+    it('returns an unknown code AS A NUMBER so main.js keeps the safe path', () => {
+        // main.js turns a non-string into "unknown (<n>)" and leaves device.maintenance false.
+        expect(decodeBitfield(NEWGEN_ERROR, 12345)).to.equal(12345);
+        expect(decodeBitfield(NEWGEN_ERROR, 193)).to.equal(193);
+    });
+
+    it('does not read a low bit as a warning when the warning bit is missing', () => {
+        // 1 = bit 0 set but no bit 15: not a warning, must not become "pre-filter must be cleaned".
+        expect(decodeBitfield(NEWGEN_ERROR, 1)).to.equal(1);
+        expect(decodeBitfield(NEWGEN_ERROR, 0x0100)).to.equal(0x0100);
+    });
+
+    it('maps D03240 through the shared bit field in every new-gen profile', () => {
+        for (const model of ['AC3221', 'AC3737']) {
+            const entry = MODEL_MAPPING[model].D03240;
+            expect(entry, model).to.be.an('object');
+            expect(entry.name, model).to.equal('error');
+            expect(entry.bitfield, model).to.equal(NEWGEN_ERROR);
+            expect(entry.device, model).to.equal(true);
+        }
+    });
+
+    it('types the error state as free text, not as a dropdown', () => {
+        // Combinations are open-ended, so a fixed states list would be wrong.
+        const common = stateCommon(MODEL_MAPPING.AC3221.D03240);
+        expect(common.type).to.equal('string');
+        expect(common.states).to.equal(undefined);
+    });
+
+    it('decodes a reported frame end to end for both profiles', () => {
+        for (const model of ['AC3221', 'AC3737']) {
+            const { renameReported } = createMapping(model);
+            const status = { D03240: -16127 };
+            renameReported(status);
+            expect(status.error, model).to.equal('no water + pre-filter must be cleaned');
+        }
+    });
+
+    it('leaves the classic 8-bit err of the AC2889 an enumeration', () => {
+        // 193 = 0xC1 is live-confirmed on an AC2889 and does not fit the 16-bit pattern.
+        expect(STANDARD_MAPPING.err.options[193]).to.equal('pre-filter must be cleaned');
+        expect(STANDARD_MAPPING.err.bitfield).to.equal(undefined);
     });
 });

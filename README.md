@@ -90,6 +90,9 @@ Tested CX7550/01 functions:
 More details are documented in [docs/CX7550.md](docs/CX7550.md).
 
 ## Changelog
+### **WORK IN PROGRESS**
+- (tt-tom17) AC3221/AC3737: the device error register is now decoded bit by bit, so combined warnings such as "no water + pre-filter must be cleaned" are shown in plain text instead of as an unknown code. On the AC3221 the error state appears at all for the first time - it used to sit under unknownStates (GitHub #423)
+
 ### 2.4.2 (2026-12-01)
 - (GermanBluefox) Warn when the device accepts a control command but does not apply it (#414)
 

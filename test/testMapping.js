@@ -990,13 +990,42 @@ describe('mapping - AC3421 (GitHub #423)', () => {
         expect(mapping.D03240.bitfield).to.equal(NEWGEN_ERROR);
     });
 
-    it('leaves the unconfirmed registers in unknownStates', () => {
-        // D05212/D05213: he reports three filter pairs (720/9600/2400 h); the 2400 h pair is not
-        // accounted for and the AC3737 names cannot simply be copied (its wick pair is 4800 h, his is
-        // 9600 h). D0310A only duplicates bit 8 of D03240 on this device.
-        for (const raw of ['D05212', 'D05213', 'D0310A']) {
-            expect(mapping[raw], raw).to.equal(undefined);
+    it('leaves D0310A in unknownStates', () => {
+        // 16 with the tank in, out or partly empty, 2 only once the water has run out: that only
+        // duplicates bit 8 of D03240 and says nothing about the tank being present.
+        expect(mapping.D0310A).to.equal(undefined);
+    });
+
+    it('maps all three filter pairs the device reports', () => {
+        // Assigned by matching the app's percentages (GitHub #423): 628/720 h pre-filter cleaning,
+        // 5268/9600 h = 55 % HEPA, 973/2400 h = 41 % humidification element. The runtimes are
+        // model-specific - on the AC3737 the wick is the 4800 h pair - which is why they sit here.
+        expect(mapping.D0520D.name).to.equal('preFilterCleanInHours');
+        expect(mapping.D05207.name).to.equal('preFilterTotalHours');
+        expect(mapping.D0540E.name).to.equal('hepaFilterReplaceInHours');
+        expect(mapping.D05408.name).to.equal('hepaFilterTotalHours');
+        expect(mapping.D05213.name).to.equal('wickFilterReplaceInHours');
+        expect(mapping.D05212.name).to.equal('wickFilterTotalHours');
+        for (const raw of ['D0520D', 'D05207', 'D0540E', 'D05408', 'D05213', 'D05212']) {
+            expect(channelOf(mapping[raw]), raw).to.equal('filter');
         }
+    });
+
+    it('assigns the wick pair to different registers than the AC3737 does', () => {
+        // Same friendly names, different raw keys: the AC3737 wick is 4800 h (D05408/D0540E) and its
+        // HEPA is 2400 h (D05212/D05213) - exactly swapped against this device. A shared table could
+        // not express that.
+        expect(MODEL_MAPPING.AC3737.D05408.name).to.equal('wickFilterTotalHours');
+        expect(MODEL_MAPPING.AC3421.D05408.name).to.equal('hepaFilterTotalHours');
+        expect(MODEL_MAPPING.AC3737.D05212.name).to.equal('hepaFilterTotalHours');
+        expect(MODEL_MAPPING.AC3421.D05212.name).to.equal('wickFilterTotalHours');
+    });
+
+    it('shares the wick name with the classic wicksts key without clashing', () => {
+        // A device sends either the classic key or the D-code, never both, so sharing the friendly
+        // name is safe - updateStatus() guards against writing a derived state twice per frame.
+        expect(STANDARD_MAPPING.wicksts.name).to.equal('wickFilterReplaceInHours');
+        expect(mapping.D05213.name).to.equal('wickFilterReplaceInHours');
     });
 
     it('is offered in the admin model list', () => {

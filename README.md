@@ -92,7 +92,7 @@ More details are documented in [docs/CX7550.md](docs/CX7550.md).
 ## Changelog
 ### **WORK IN PROGRESS**
 - (tt-tom17) AC3221/AC3737: the device error register is now decoded bit by bit, so combined warnings such as "no water + pre-filter must be cleaned" are shown in plain text instead of as an unknown code. On the AC3221 the error state appears at all for the first time - it used to sit under unknownStates (GitHub #423)
-- (tt-tom17) New device model "AC3421" for the AC3421/13 (purifier with humidifier): same controls as the AC3221 - including all five fan speeds and the medium step - plus the humidity target as a writable data point (GitHub #423)
+- (tt-tom17) New device model "AC3421" for the AC3421/13 (purifier with humidifier): same controls as the AC3221 - including all five fan speeds and the medium step - plus the humidity target as a writable data point and all three filter pairs (pre-filter, HEPA, humidification element) (GitHub #423)
 
 ### 2.4.2 (2026-12-01)
 - (GermanBluefox) Warn when the device accepts a control command but does not apply it (#414)

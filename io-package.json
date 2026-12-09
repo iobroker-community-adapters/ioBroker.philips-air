@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "philips-air",
-    "version": "2.5.0-alpha.0",
+    "version": "2.5.0-alpha.1",
     "news": {
       "2.4.2": {
         "en": "Warn when the device accepts a control command but does not apply it (#414)",

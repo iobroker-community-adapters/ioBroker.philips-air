@@ -981,6 +981,15 @@ describe('mapping - AC3421 (GitHub #423)', () => {
         expect(channelOf(mapping.D03128)).to.equal('control');
     });
 
+    it('bounds the humidity target to the range the app offers, without a step', () => {
+        // The app offers 40/50/60/70, but the reporter wrote 55 and the device kept it (GitHub #423).
+        // So the tens are a UI detail, not a device limit - a step would remove usable values.
+        const common = stateCommon(mapping.D03128);
+        expect(common.min).to.equal(40);
+        expect(common.max).to.equal(70);
+        expect(common.step).to.equal(undefined);
+    });
+
     it('keeps the five fan speeds and the medium step the device offers', () => {
         const modes = Object.values(mapping.D0310C.options);
         expect(modes).to.include.members(['speed1', 'speed2', 'speed3', 'speed4', 'speed5', 'medium']);
@@ -1033,5 +1042,25 @@ describe('mapping - AC3421 (GitHub #423)', () => {
         const values = admin.items.model.options.map(o => o.value);
         expect(values).to.include('AC3421');
         expect(values).to.have.members(Object.keys(MODEL_MAPPING));
+    });
+});
+
+describe('mapping - stateCommon numeric bounds (GitHub #423)', () => {
+    it('passes min, max and step through to the object', () => {
+        const common = stateCommon({ name: 'x', type: 'number', min: 5, max: 50, step: 5 });
+        expect(common.min).to.equal(5);
+        expect(common.max).to.equal(50);
+        expect(common.step).to.equal(5);
+    });
+
+    it('omits them when the mapping does not declare them', () => {
+        const common = stateCommon({ name: 'x', type: 'number' });
+        expect(common).to.not.have.any.keys('min', 'max', 'step');
+    });
+
+    it('ignores non-numeric declarations', () => {
+        // Guards against a typo like min: '40' quietly producing a string bound.
+        const common = stateCommon({ name: 'x', type: 'number', min: '40', max: null });
+        expect(common).to.not.have.any.keys('min', 'max');
     });
 });

@@ -8,6 +8,9 @@ const {
     bestMatchingModels,
     resolveModel,
     DEFAULT_MODEL,
+    stateCommon,
+    decodeBitfield,
+    NEWGEN_ERROR,
 } = require('../lib/mapping');
 
 describe('mapping - renameReported (AC2889)', () => {
@@ -560,13 +563,20 @@ describe('mapping - AC3737', () => {
         renameReported(wet);
         expect(wet.error, 'none while the tank has water').to.equal('none');
 
-        // Only the two measured codes are listed. The classic table's 0x8000 / 0xc003 are NOT
-        // guessed in as their signed counterparts, so an unlisted code stays a number and
-        // updateStatus() reports it as 'unknown (<n>)' without raising the maintenance flag.
+        // Since GitHub #423 the register is decoded as a bit field, so the classic table's codes
+        // resolve too: -16381 = 0xC003 has bits 0/1 set. That is no longer guessing - an AC3421/13
+        // measured 0x8000 / 0xC001 / 0xC101, which shows the encoding (see NEWGEN_ERROR).
+        const filter = frame();
+        filter.D03240 = -16381;
+        renameReported(filter);
+        expect(filter.error, 'the classic pre-filter code resolves').to.equal('pre-filter must be cleaned');
+
+        // A code without the warning bit is still unknown and stays a number, so updateStatus()
+        // reports it as 'unknown (<n>)' without raising the maintenance flag.
         const other = frame();
-        other.D03240 = -16381;
+        other.D03240 = 12345;
         renameReported(other);
-        expect(other.error, 'an unmeasured code stays numeric').to.equal(-16381);
+        expect(other.error, 'a code without the warning bit stays numeric').to.equal(12345);
     });
 
     it('exposes the humidity target as a control and the sensors read-only', () => {
@@ -744,8 +754,11 @@ describe('mapping - bestMatchingModels (model hint for Generic)', () => {
     });
 
     it('names every model that ties, in a stable order', () => {
+        // AC3421 inherits the AC3221 control table (GitHub #423), so it joins every tie the AC3221 is
+        // part of. For a Generic user that is correct: both profiles fit, and only the humidity target
+        // tells them apart - which is why the hint names both instead of guessing.
         const result = bestMatchingModels(count({ D03102: 1 }));
-        expect(result).to.deep.equal({ models: ['AC3221', 'AC3737', 'CX3550', 'CX7550'], count: 1 });
+        expect(result).to.deep.equal({ models: ['AC3221', 'AC3421', 'AC3737', 'CX3550', 'CX7550'], count: 1 });
     });
 
     it('prefers the model that claims more controls', () => {
@@ -773,7 +786,7 @@ describe('mapping - modelsOwningRawKey (wrong-model hint)', () => {
     it('names every model that owns a shared new-gen control key', () => {
         // D03102 (power) is a control of every new-gen table - a Generic/AC2889 user seeing it should
         // be pointed at all candidates.
-        expect(modelsOwningRawKey('D03102')).to.have.members(['CX3550', 'CX7550', 'AC3221', 'AC3737']);
+        expect(modelsOwningRawKey('D03102')).to.have.members(['CX3550', 'CX7550', 'AC3221', 'AC3421', 'AC3737']);
     });
 
     it('returns no owner for a genuinely unknown raw attribute', () => {
@@ -791,7 +804,7 @@ describe('mapping - modelsOwningRawKey (wrong-model hint)', () => {
         // configured fan reporting them must never be nagged with a wrong-model hint. D03105 is still
         // owned by AC3221 and CX7550 (there it IS a control), but no longer by CX3550.
         expect(modelsOwningRawKey('D0310A')).to.deep.equal([]);
-        expect(modelsOwningRawKey('D03105')).to.have.members(['CX7550', 'AC3221', 'AC3737']);
+        expect(modelsOwningRawKey('D03105')).to.have.members(['CX7550', 'AC3221', 'AC3421', 'AC3737']);
     });
 });
 
@@ -877,5 +890,177 @@ describe('mapping - renameReported reports what it actually renamed', () => {
     it('returns an empty set for a missing status', () => {
         const { renameReported } = createMapping('AC2889');
         expect([...renameReported(undefined)]).to.deep.equal([]);
+    });
+});
+
+describe('mapping - D03240 error bit field (GitHub #423)', () => {
+    // Measured on an AC3421/13: tank pulled, run dry, and both combined with a filter warning. The
+    // classic err table has carried 0x8000 "water tank open" and 0xC100 "no water" all along, so the
+    // register is bit-coded, not enumerated.
+    const cases = [
+        [0, 'none'],
+        [-32768, 'water tank open'],
+        [-16128, 'no water'],
+        [-16383, 'pre-filter must be cleaned'],
+        [-16381, 'pre-filter must be cleaned'],
+        [-16127, 'no water + pre-filter must be cleaned'],
+    ];
+
+    it('decodes every code measured on a device or listed in the classic table', () => {
+        for (const [raw, expected] of cases) {
+            expect(decodeBitfield(NEWGEN_ERROR, raw), `raw ${raw}`).to.equal(expected);
+        }
+    });
+
+    it('reports combined warnings instead of hiding them as unknown', () => {
+        // The whole point of the bit field: with an enumeration -16127 was "unknown (-16127)".
+        expect(decodeBitfield(NEWGEN_ERROR, -16127)).to.contain('no water');
+        expect(decodeBitfield(NEWGEN_ERROR, -16127)).to.contain('pre-filter');
+    });
+
+    it('returns an unknown code AS A NUMBER so main.js keeps the safe path', () => {
+        // main.js turns a non-string into "unknown (<n>)" and leaves device.maintenance false.
+        expect(decodeBitfield(NEWGEN_ERROR, 12345)).to.equal(12345);
+        expect(decodeBitfield(NEWGEN_ERROR, 193)).to.equal(193);
+    });
+
+    it('does not read a low bit as a warning when the warning bit is missing', () => {
+        // 1 = bit 0 set but no bit 15: not a warning, must not become "pre-filter must be cleaned".
+        expect(decodeBitfield(NEWGEN_ERROR, 1)).to.equal(1);
+        expect(decodeBitfield(NEWGEN_ERROR, 0x0100)).to.equal(0x0100);
+    });
+
+    it('maps D03240 through the shared bit field in every new-gen profile', () => {
+        for (const model of ['AC3221', 'AC3737']) {
+            const entry = MODEL_MAPPING[model].D03240;
+            expect(entry, model).to.be.an('object');
+            expect(entry.name, model).to.equal('error');
+            expect(entry.bitfield, model).to.equal(NEWGEN_ERROR);
+            expect(entry.device, model).to.equal(true);
+        }
+    });
+
+    it('types the error state as free text, not as a dropdown', () => {
+        // Combinations are open-ended, so a fixed states list would be wrong.
+        const common = stateCommon(MODEL_MAPPING.AC3221.D03240);
+        expect(common.type).to.equal('string');
+        expect(common.states).to.equal(undefined);
+    });
+
+    it('decodes a reported frame end to end for both profiles', () => {
+        for (const model of ['AC3221', 'AC3737']) {
+            const { renameReported } = createMapping(model);
+            const status = { D03240: -16127 };
+            renameReported(status);
+            expect(status.error, model).to.equal('no water + pre-filter must be cleaned');
+        }
+    });
+
+    it('leaves the classic 8-bit err of the AC2889 an enumeration', () => {
+        // 193 = 0xC1 is live-confirmed on an AC2889 and does not fit the 16-bit pattern.
+        expect(STANDARD_MAPPING.err.options[193]).to.equal('pre-filter must be cleaned');
+        expect(STANDARD_MAPPING.err.bitfield).to.equal(undefined);
+    });
+});
+
+describe('mapping - AC3421 (GitHub #423)', () => {
+    const { mapping, channelOf } = createMapping('AC3421');
+
+    it('inherits the AC3221 control table unchanged', () => {
+        // The reporter confirmed all eight AC3221 controls on his AC3421/13, including five fan speeds
+        // and the medium step - that is what rules out the AC3737 profile (two speeds, no medium).
+        for (const [raw, entry] of Object.entries(MODEL_MAPPING.AC3221)) {
+            expect(MODEL_MAPPING.AC3421[raw], raw).to.deep.equal(entry);
+        }
+    });
+
+    it('adds the humidity target as a writable control', () => {
+        expect(mapping.D03128.name).to.equal('targetHumidity');
+        expect(mapping.D03128.control).to.be.true;
+        expect(mapping.D03128.unit).to.equal('%');
+        expect(channelOf(mapping.D03128)).to.equal('control');
+    });
+
+    it('bounds the humidity target to the range the app offers, without a step', () => {
+        // The app offers 40/50/60/70, but the reporter wrote 55 and the device kept it (GitHub #423).
+        // So the tens are a UI detail, not a device limit - a step would remove usable values.
+        const common = stateCommon(mapping.D03128);
+        expect(common.min).to.equal(40);
+        expect(common.max).to.equal(70);
+        expect(common.step).to.equal(undefined);
+    });
+
+    it('keeps the five fan speeds and the medium step the device offers', () => {
+        const modes = Object.values(mapping.D0310C.options);
+        expect(modes).to.include.members(['speed1', 'speed2', 'speed3', 'speed4', 'speed5', 'medium']);
+    });
+
+    it('decodes the error register through the shared bit field', () => {
+        expect(mapping.D03240.bitfield).to.equal(NEWGEN_ERROR);
+    });
+
+    it('leaves D0310A in unknownStates', () => {
+        // 16 with the tank in, out or partly empty, 2 only once the water has run out: that only
+        // duplicates bit 8 of D03240 and says nothing about the tank being present.
+        expect(mapping.D0310A).to.equal(undefined);
+    });
+
+    it('maps all three filter pairs the device reports', () => {
+        // Assigned by matching the app's percentages (GitHub #423): 628/720 h pre-filter cleaning,
+        // 5268/9600 h = 55 % HEPA, 973/2400 h = 41 % humidification element. The runtimes are
+        // model-specific - on the AC3737 the wick is the 4800 h pair - which is why they sit here.
+        expect(mapping.D0520D.name).to.equal('preFilterCleanInHours');
+        expect(mapping.D05207.name).to.equal('preFilterTotalHours');
+        expect(mapping.D0540E.name).to.equal('hepaFilterReplaceInHours');
+        expect(mapping.D05408.name).to.equal('hepaFilterTotalHours');
+        expect(mapping.D05213.name).to.equal('wickFilterReplaceInHours');
+        expect(mapping.D05212.name).to.equal('wickFilterTotalHours');
+        for (const raw of ['D0520D', 'D05207', 'D0540E', 'D05408', 'D05213', 'D05212']) {
+            expect(channelOf(mapping[raw]), raw).to.equal('filter');
+        }
+    });
+
+    it('assigns the wick pair to different registers than the AC3737 does', () => {
+        // Same friendly names, different raw keys: the AC3737 wick is 4800 h (D05408/D0540E) and its
+        // HEPA is 2400 h (D05212/D05213) - exactly swapped against this device. A shared table could
+        // not express that.
+        expect(MODEL_MAPPING.AC3737.D05408.name).to.equal('wickFilterTotalHours');
+        expect(MODEL_MAPPING.AC3421.D05408.name).to.equal('hepaFilterTotalHours');
+        expect(MODEL_MAPPING.AC3737.D05212.name).to.equal('hepaFilterTotalHours');
+        expect(MODEL_MAPPING.AC3421.D05212.name).to.equal('wickFilterTotalHours');
+    });
+
+    it('shares the wick name with the classic wicksts key without clashing', () => {
+        // A device sends either the classic key or the D-code, never both, so sharing the friendly
+        // name is safe - updateStatus() guards against writing a derived state twice per frame.
+        expect(STANDARD_MAPPING.wicksts.name).to.equal('wickFilterReplaceInHours');
+        expect(mapping.D05213.name).to.equal('wickFilterReplaceInHours');
+    });
+
+    it('is offered in the admin model list', () => {
+        const admin = require('../admin/jsonConfig.json');
+        const values = admin.items.model.options.map(o => o.value);
+        expect(values).to.include('AC3421');
+        expect(values).to.have.members(Object.keys(MODEL_MAPPING));
+    });
+});
+
+describe('mapping - stateCommon numeric bounds (GitHub #423)', () => {
+    it('passes min, max and step through to the object', () => {
+        const common = stateCommon({ name: 'x', type: 'number', min: 5, max: 50, step: 5 });
+        expect(common.min).to.equal(5);
+        expect(common.max).to.equal(50);
+        expect(common.step).to.equal(5);
+    });
+
+    it('omits them when the mapping does not declare them', () => {
+        const common = stateCommon({ name: 'x', type: 'number' });
+        expect(common).to.not.have.any.keys('min', 'max', 'step');
+    });
+
+    it('ignores non-numeric declarations', () => {
+        // Guards against a typo like min: '40' quietly producing a string bound.
+        const common = stateCommon({ name: 'x', type: 'number', min: '40', max: null });
+        expect(common).to.not.have.any.keys('min', 'max');
     });
 });

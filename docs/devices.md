@@ -37,6 +37,7 @@ Over CoAP the device pushes its status on its own, so there is no polling. Some 
 | AC3221                                                                                               | `AC3221`        |
 | AC3421/13 2-in-1 purifier/humidifier                                                                 | `AC3421`        |
 | AC3737/10 2-in-1 purifier/humidifier                                                                 | `AC3737`        |
+| AMF970/10 Air Performer 9000 4-in-1 (purifier, fan, heater, humidifier)                              | `AMF970`        |
 | CX3550/01 pedestal fan                                                                               | `CX3550`        |
 | CX7550/01 tower fan                                                                                  | `CX7550`        |
 | Anything else, or if you are unsure                                                                  | `Generic`       |
@@ -71,6 +72,12 @@ The `AC3421` entry came the same way from an AC3421/13 (GitHub #423) and was con
 Mind the filter runtimes if you compare the two 2-in-1 models - they report the _same_ register pairs with swapped meanings. `D05212/D05213` is the humidification element on the AC3421/13 (2400 h) but the HEPA filter on the AC3737/10 (2400 h), and `D05408/D0540E` is the HEPA filter on the AC3421/13 (9600 h) but the humidification element on the AC3737/10 (4800 h). Both assignments were matched against the percentages the app shows for each device, which is why the filter names belong to the per-model mapping and not to the shared one.
 
 One naming question comes up with these devices: `preFilterCleanInHours` counts down the 720 h (30 days) to the next pre-filter cleaning, but the app does not show a separate pre-filter at all - on the AC3421/13 it lists the cleaning under the air filter, next to that filter's remaining life. That is because the pre-filter is a _layer_ of the FY3400 filter rather than a part of its own. Philips keeps the two apart the same way the adapter does: the pre-filter layer is the part you clean (under the tap or with a vacuum cleaner), while the filter itself is not washable and gets replaced. So `preFilter*` is the cleaning reminder and `hepaFilter*` the service life, even where the app shows both under one heading.
+
+### Philips AMF970/10 Air Performer 9000 (4-in-1)
+
+The `AMF970` entry was built from the start-up frame of an AMF970/10 and three observations its owner made in the app (GitHub #428), cross-checked against the CX7550 table and the AMF765/AMF870 classes of kongo09's philips-airpurifier-coap. It is not confirmed on the device yet. What it adds over the fan profiles: `control.operatingMode` (fan / circulation / heating / humidification), `control.targetTemperature` for the heater (1 - 37 °C) and `control.oscillationAngle` in degrees (0 = off, 30 - 350 in steps of 5) in place of the on/off switch of the CX7550. The purifier readings (`pm25`, `allergenIndex`, `humidity`, `temperature`), the pre-filter pair and the error register are mapped as on the AC3221.
+
+Not mapped yet, pending measurements: four further filter pairs, the humidity target and the heater's action register. They stay under `unknownStates` until the values the app shows can be matched against them.
 
 ### Philips/Versuni CX3550/01 fan
 

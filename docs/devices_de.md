@@ -37,6 +37,7 @@ Beide sind in Millisekunden angegeben und müssen selten geändert werden.
 | AC3221                                                                                                           | `AC3221`              |
 | AC3421/13 2-in-1 Reiniger/Luftbefeuchter                                                                         | `AC3421`              |
 | AC3737/10 2-in-1 Reiniger/Luftbefeuchter                                                                         | `AC3737`              |
+| AMF970/10 Air Performer 9000 4-in-1 (Reiniger, Ventilator, Heizung, Befeuchter)                                  | `AMF970`              |
 | CX3550/01 Standventilator                                                                                        | `CX3550`              |
 | CX7550/01 Turmventilator                                                                                         | `CX7550`              |
 | Alles andere oder im Zweifel                                                                                     | `Generic`             |
@@ -71,6 +72,12 @@ Der Eintrag `AC3421` kam auf demselben Weg von einem AC3421/13 (GitHub #423) und
 Achte auf die Filterlaufzeiten, wenn du die beiden 2-in-1-Modelle vergleichst – sie melden _dieselben_ Registerpaare mit vertauschter Bedeutung. `D05212/D05213` ist beim AC3421/13 das Befeuchtungselement (2400 h), beim AC3737/10 dagegen der HEPA-Filter (2400 h), und `D05408/D0540E` ist beim AC3421/13 der HEPA-Filter (9600 h), beim AC3737/10 das Befeuchtungselement (4800 h). Beide Zuordnungen sind gegen die Prozentwerte geprüft, die die App für das jeweilige Gerät anzeigt – deshalb gehören die Filternamen in das Mapping des einzelnen Modells und nicht in das gemeinsame.
 
 Eine Benennungsfrage kommt bei diesen Geräten regelmäßig auf: `preFilterCleanInHours` zählt die 720 h (30 Tage) bis zur nächsten Vorfilterreinigung herunter, die App zeigt aber überhaupt keinen eigenen Vorfilter – beim AC3421/13 führt sie die Reinigung unter dem Luftfilter auf, neben der Restlaufzeit dieses Filters. Der Grund: Der Vorfilter ist eine _Schicht_ des FY3400-Filters und kein eigenes Teil. Philips hält beides genauso auseinander wie der Adapter: Die Vorfilterschicht ist der Teil, den man reinigt (unter dem Wasserhahn oder mit dem Staubsauger), während der Filter selbst nicht waschbar ist und ersetzt wird. `preFilter*` ist also die Reinigungserinnerung und `hepaFilter*` die Lebensdauer – auch dort, wo die App beides unter einer Überschrift anzeigt.
+
+### Philips AMF970/10 Air Performer 9000 (4-in-1)
+
+Der Eintrag `AMF970` entstand aus dem Startframe eines AMF970/10 und drei Beobachtungen, die sein Besitzer in der App gemacht hat (GitHub #428), gegengeprüft an der CX7550-Tabelle und den Klassen AMF765/AMF870 aus kongo09s philips-airpurifier-coap. Am Gerät bestätigt ist er noch nicht. Was er gegenüber den Ventilator-Profilen hinzufügt: `control.operatingMode` (Ventilator / Zirkulation / Heizung / Befeuchtung), `control.targetTemperature` für die Heizung (1 – 37 °C) und `control.oscillationAngle` in Grad (0 = aus, 30 – 350 in Schritten von 5) anstelle des Ein/Aus-Schalters des CX7550. Die Messwerte des Luftreinigers (`pm25`, `allergenIndex`, `humidity`, `temperature`), das Vorfilter-Paar und das Fehlerregister sind wie beim AC3221 zugeordnet.
+
+Noch nicht zugeordnet, bis Messungen vorliegen: vier weitere Filterpaare, das Feuchteziel und das Aktionsregister der Heizung. Sie bleiben unter `unknownStates`, bis sich die Werte der App ihnen zuordnen lassen.
 
 ### Philips/Versuni CX3550/01 Ventilator
 

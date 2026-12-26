@@ -759,7 +759,7 @@ describe('mapping - bestMatchingModels (model hint for Generic)', () => {
         // tells them apart - which is why the hint names both instead of guessing.
         const result = bestMatchingModels(count({ D03102: 1 }));
         expect(result).to.deep.equal({
-            models: ['AC0950', 'AC3221', 'AC3421', 'AC3737', 'CX3550', 'CX7550'],
+            models: ['AC0950', 'AC3221', 'AC3421', 'AC3737', 'AMF970', 'CX3550', 'CX7550'],
             count: 1,
         });
     });
@@ -796,6 +796,7 @@ describe('mapping - modelsOwningRawKey (wrong-model hint)', () => {
             'AC3221',
             'AC3421',
             'AC3737',
+            'AMF970',
         ]);
     });
 
@@ -812,8 +813,10 @@ describe('mapping - modelsOwningRawKey (wrong-model hint)', () => {
     it('does not treat a model read-only register as owned (control-only)', () => {
         // D0310A/D03105 are exposed read-only in the CX3550 table, not as controls, so a correctly
         // configured fan reporting them must never be nagged with a wrong-model hint. D03105 is still
-        // owned by AC3221 and CX7550 (there it IS a control), but no longer by CX3550.
-        expect(modelsOwningRawKey('D0310A')).to.deep.equal([]);
+        // owned by AC3221 and CX7550 (there it IS a control), but no longer by CX3550. D0310A is
+        // owned by the AMF970 alone since GitHub #428 - the first model where it is a real control
+        // (the operating mode) - and still not by CX3550 or AC3737, which read it only.
+        expect(modelsOwningRawKey('D0310A')).to.deep.equal(['AMF970']);
         expect(modelsOwningRawKey('D03105')).to.have.members(['CX7550', 'AC0950', 'AC3221', 'AC3421', 'AC3737']);
     });
 });
@@ -1072,5 +1075,117 @@ describe('mapping - stateCommon numeric bounds (GitHub #423)', () => {
         // Guards against a typo like min: '40' quietly producing a string bound.
         const common = stateCommon({ name: 'x', type: 'number', min: '40', max: null });
         expect(common).to.not.have.any.keys('min', 'max');
+    });
+});
+
+describe('mapping - AMF970 (GitHub #428)', () => {
+    const { renameReported, buildControlPayload, mapping, channelOf } = createMapping('AMF970');
+
+    it('maps the registers of the start-up frame from GitHub #428', () => {
+        // The values the reporter's frame carried for the mapped registers (he ran the CX7550 profile,
+        // so registers that profile maps are not in his log and carry plausible values here).
+        const reported = {
+            D01S05: 'AMF970/10',
+            D03102: 1,
+            D0310A: 2,
+            D0310C: 0,
+            D0310D: 5,
+            D0310E: 23,
+            D0320F: 0,
+            D03110: 0,
+            D03211: 0,
+            D03103: 0,
+            D03130: 100,
+            D03105: 123,
+            D03221: 1,
+            D03120: 1,
+            D03125: 50,
+            D03224: 233,
+            D0520D: 626,
+            D05207: 720,
+            D03240: 0,
+        };
+        renameReported(reported);
+        expect(reported).to.deep.equal({
+            modelId: 'AMF970/10',
+            power: true,
+            operatingMode: 'circulation',
+            mode: 'auto',
+            fanSpeedReported: 'speed5',
+            targetTemperature: 23,
+            oscillationAngle: 0,
+            timerCode: 'off',
+            timerMinutes: 0,
+            childLock: false,
+            beep: true,
+            D03105: 123,
+            pm25: 1,
+            allergenIndex: 1,
+            humidity: 50,
+            temperature: 23.3,
+            preFilterCleanInHours: 626,
+            preFilterTotalHours: 720,
+            error: 'none',
+        });
+    });
+
+    it('offers the four operating modes as a writable choice and writes them back as raw codes', () => {
+        expect(channelOf(mapping.D0310A)).to.equal('control');
+        const rawToFriendly = { 1: 'fan', 2: 'circulation', 3: 'heating', 4: 'humidification' };
+        Object.entries(rawToFriendly).forEach(([raw, friendly]) => {
+            const reported = { D0310A: Number(raw) };
+            renameReported(reported);
+            expect(reported.operatingMode).to.equal(friendly);
+            expect(buildControlPayload({ operatingMode: friendly })).to.deep.equal({ D0310A: Number(raw) });
+        });
+        // A plain-text choice list, and not the AC2889's two-way `function` switch.
+        expect(stateCommon(mapping.D0310A).role).to.equal('level.mode');
+        expect(stateCommon(mapping.D0310A).states).to.have.all.keys('fan', 'circulation', 'heating', 'humidification');
+    });
+
+    it('bounds the heater target to 1-37 °C in steps of 1', () => {
+        const common = stateCommon(mapping.D0310E);
+        expect(common).to.include({
+            type: 'number',
+            role: 'level.temperature',
+            unit: '°C',
+            min: 1,
+            max: 37,
+            step: 1,
+            write: true,
+        });
+        expect(buildControlPayload({ targetTemperature: 21 })).to.deep.equal({ D0310E: 21 });
+    });
+
+    it('carries the oscillation as an angle in degrees, not as the CX7550 on/off switch', () => {
+        const common = stateCommon(mapping.D0320F);
+        expect(common).to.include({ type: 'number', unit: '°', min: 0, max: 350, step: 5, write: true });
+        expect(common).to.not.have.property('states');
+        expect(buildControlPayload({ oscillationAngle: 90 })).to.deep.equal({ D0320F: 90 });
+        expect(buildControlPayload({ oscillationAngle: 0 })).to.deep.equal({ D0320F: 0 });
+        const reported = { D0320F: 180 };
+        renameReported(reported);
+        expect(reported.oscillationAngle).to.equal(180);
+    });
+
+    it('knows the 30 min timer step the fans never emit', () => {
+        const reported = { D03110: 1 };
+        renameReported(reported);
+        expect(reported.timerCode).to.equal('30min');
+        expect(buildControlPayload({ timerCode: '30min' })).to.deep.equal({ D03110: 1 });
+    });
+
+    it('exposes D03105 read-only under its raw code so it cannot trip the wrong-model hint', () => {
+        expect(mapping.D03105.control).to.be.undefined;
+        expect(channelOf(mapping.D03105)).to.equal('device');
+        expect(modelsOwningRawKey('D03105')).to.not.include('AMF970');
+    });
+
+    it('leaves the four unassigned filter pairs and the humidity target unmapped', () => {
+        ['D0540E', 'D05408', 'D0540F', 'D05409', 'D05410', 'D0540A', 'D05412', 'D0540C', 'D03128', 'D0313F'].forEach(
+            raw => {
+                expect(mapping[raw], raw).to.be.undefined;
+            },
+        );
     });
 });

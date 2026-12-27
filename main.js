@@ -10,6 +10,7 @@ const {
     modelsOwningRawKey,
     resolveModel,
     bestMatchingModels,
+    isValidFilterTotal,
 } = require('./lib/mapping');
 const adapterName = require('./package.json').name.split('.').pop();
 
@@ -57,6 +58,9 @@ const loggedUnknownKeys = new Set();
 /** @typedef {{ name: string, expected: unknown, lastReported: unknown, timer: unknown, phase: 'waiting' | 'grace' }} PendingControl */
 /** @type {Map<string, PendingControl>} */
 const pendingControls = new Map();
+// Last filter totals reported by the device, keyed by the name of the reset button that needs them.
+/** @type {Map<string, { total: number, id: string }>} */
+const filterResets = new Map();
 // Extra time granted after a frame still reported the old value.
 const CONFIRM_GRACE = 30000;
 // Lower bound for the quiet wait on the very first frame; see confirmMaxWait().
@@ -121,6 +125,10 @@ function startAdapter(options) {
                         name === 'function'
                             ? { function: state.val ? 'humidification' : 'purification' }
                             : { [name]: state.val };
+                    if (Object.values(activeMapping || {}).some(item => item.reset && item.reset.name === name)) {
+                        resetFilter(name, state.val);
+                        return;
+                    }
                     const stateId = `control.${name}`;
                     try {
                         // Armed before the command is sent: the confirming status frame can arrive
@@ -306,6 +314,60 @@ function coerceToType(value, type) {
     return value;
 }
 
+/**
+ * Reset a filter counter: write the total runtime the device reported back as remaining hours. The
+ * next status frame has to report that value, otherwise the usual "did not apply it" warning appears.
+ *
+ * @param name the button name (e.g. "resetPreFilter")
+ * @param value the written state value; only true triggers the reset
+ */
+function resetFilter(name, value) {
+    if (value !== true && value !== 'true') {
+        return;
+    }
+    const known = filterResets.get(name);
+    if (!airPurifier || !known) {
+        adapter.log.warn(`Could not run ${name}: the device has not reported its filter runtime yet`);
+        return;
+    }
+    const pending = expectControl(known.id, name, known.total);
+    Promise.resolve()
+        .then(() => airPurifier.control({ [name]: known.total }))
+        .then(reply => {
+            if (reply && reply.status === 'failed') {
+                throw new Error(`device replied ${JSON.stringify(reply)}`);
+            }
+            adapter.log.info(`${name}: sent ${known.total} h to the device`);
+            return adapter.setStateAsync(`control.${name}`, false, true);
+        })
+        .catch(err => {
+            cancelPendingControl(known.id, pending);
+            adapter.log.warn(`Could not control ${name}: ${err && err.message ? err.message : err}`);
+        });
+}
+
+/**
+ * Create the reset button of a filter once the device has reported a usable total runtime.
+ *
+ * @param item the mapping entry of the remaining hours
+ * @param status the renamed status frame
+ */
+async function updateFilterReset(item, status) {
+    const total = status[item.reset.total];
+    if (!isValidFilterTotal(total)) {
+        return;
+    }
+    const isNew = !filterResets.has(item.reset.name);
+    filterResets.set(item.reset.name, { total, id: `filter.${item.name}` });
+    if (isNew) {
+        await adapter.setObjectNotExistsAsync(`control.${item.reset.name}`, {
+            type: 'state',
+            common: { name: item.reset.name, type: 'boolean', role: 'button', read: false, write: true, def: false },
+            native: {},
+        });
+    }
+}
+
 async function updateStatus(status, renamedNames) {
     // Which keys of `status` are genuinely mapped attributes. Presence under a friendly name is not
     // enough: a raw key can be spelled exactly like some model's friendly name (the classic `mode`
@@ -319,6 +381,12 @@ async function updateStatus(status, renamedNames) {
     // A device only ever sends one of each pair, but both entries match `status[item.name]`, so guard
     // against writing the same derived state twice per frame.
     const writtenNames = new Set();
+    // Outside the loop below: the classic fltsts* entries share the friendly names and come first there.
+    for (const item of Object.values(activeMapping)) {
+        if (item.reset && mapped.has(item.name)) {
+            await updateFilterReset(item, status);
+        }
+    }
     for (const attr of Object.keys(activeMapping)) {
         const item = activeMapping[attr];
         if (

@@ -70,6 +70,10 @@
       "type": "select",
       "options": [
         {
+          "label": "AC0950",
+          "value": "AC0950"
+        },
+        {
           "label": "AC2889",
           "value": "AC2889"
         },

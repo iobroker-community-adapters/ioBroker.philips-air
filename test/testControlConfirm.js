@@ -111,6 +111,30 @@ describe('control confirmation (GitHub #414)', () => {
         timers.forEach(timer => timer.fn());
     }
 
+    it('creates the AC0950 filter reset button and writes back the reported total', async () => {
+        await new Promise(resolve => adapterOptions.unload(() => resolve(undefined)));
+        adapter = startAdapter();
+        adapter.config.model = 'AC0950';
+        const created = [];
+        adapter.setObjectNotExistsAsync = id => {
+            created.push(id);
+            return Promise.resolve();
+        };
+        await adapterOptions.ready();
+        await report({ preFilterCleanInHours: 0, preFilterTotalHours: 360 });
+        expect(created).to.include('control.resetPreFilter');
+        expect(created).to.not.include('control.resetHepaFilter');
+        write('resetPreFilter', false);
+        await flush();
+        expect(lastPurifier.lastSettings).to.equal(undefined);
+        write('resetPreFilter', true);
+        await flush();
+        expect(lastPurifier.lastSettings).to.deep.equal({ resetPreFilter: 360 });
+        await report({ preFilterCleanInHours: 360, preFilterTotalHours: 360 });
+        expect(adapter.timers.size).to.equal(0);
+        expect(adapter.warnings).to.deep.equal([]);
+    });
+
     it('cancels the timer without a warning when the frame matches', async () => {
         write('childLock', true);
         await flush();

@@ -27,8 +27,11 @@ Setting up an instance, the two timing settings, which device model to select an
 
 The raw values of the two fans are documented per model: [CX3550/01](https://github.com/iobroker-community-adapters/ioBroker.philips-air/blob/master/docs/CX3550.md), [CX7550/01](https://github.com/iobroker-community-adapters/ioBroker.philips-air/blob/master/docs/CX7550.md).
 
+Contributing? The rules this adapter is developed by - for people and for their AI tools alike - are in [AGENTS.md](https://github.com/iobroker-community-adapters/ioBroker.philips-air/blob/master/AGENTS.md).
+
 ## Changelog
 ### **WORK IN PROGRESS**
+- (tt-tom17) The rules this adapter is developed by are now in `AGENTS.md` in the repository, for contributors and their AI tools alike
 - (Apropo1710) New device model "AC0950" for the AC0950/10: mode, timer and the other controls, plus two buttons to reset the filter counters after cleaning or replacing the filter (GitHub #429)
 
 ### 2.5.0 (2026-12-10)

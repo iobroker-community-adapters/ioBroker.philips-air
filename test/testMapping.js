@@ -758,7 +758,10 @@ describe('mapping - bestMatchingModels (model hint for Generic)', () => {
         // part of. For a Generic user that is correct: both profiles fit, and only the humidity target
         // tells them apart - which is why the hint names both instead of guessing.
         const result = bestMatchingModels(count({ D03102: 1 }));
-        expect(result).to.deep.equal({ models: ['AC3221', 'AC3421', 'AC3737', 'CX3550', 'CX7550'], count: 1 });
+        expect(result).to.deep.equal({
+            models: ['AC0950', 'AC3221', 'AC3421', 'AC3737', 'CX3550', 'CX7550'],
+            count: 1,
+        });
     });
 
     it('prefers the model that claims more controls', () => {
@@ -786,7 +789,14 @@ describe('mapping - modelsOwningRawKey (wrong-model hint)', () => {
     it('names every model that owns a shared new-gen control key', () => {
         // D03102 (power) is a control of every new-gen table - a Generic/AC2889 user seeing it should
         // be pointed at all candidates.
-        expect(modelsOwningRawKey('D03102')).to.have.members(['CX3550', 'CX7550', 'AC3221', 'AC3421', 'AC3737']);
+        expect(modelsOwningRawKey('D03102')).to.have.members([
+            'CX3550',
+            'CX7550',
+            'AC0950',
+            'AC3221',
+            'AC3421',
+            'AC3737',
+        ]);
     });
 
     it('returns no owner for a genuinely unknown raw attribute', () => {
@@ -804,7 +814,7 @@ describe('mapping - modelsOwningRawKey (wrong-model hint)', () => {
         // configured fan reporting them must never be nagged with a wrong-model hint. D03105 is still
         // owned by AC3221 and CX7550 (there it IS a control), but no longer by CX3550.
         expect(modelsOwningRawKey('D0310A')).to.deep.equal([]);
-        expect(modelsOwningRawKey('D03105')).to.have.members(['CX7550', 'AC3221', 'AC3421', 'AC3737']);
+        expect(modelsOwningRawKey('D03105')).to.have.members(['CX7550', 'AC0950', 'AC3221', 'AC3421', 'AC3737']);
     });
 });
 

@@ -27,7 +27,12 @@ Setting up an instance, the two timing settings, which device model to select an
 
 The raw values of the two fans are documented per model: [CX3550/01](https://github.com/iobroker-community-adapters/ioBroker.philips-air/blob/master/docs/CX3550.md), [CX7550/01](https://github.com/iobroker-community-adapters/ioBroker.philips-air/blob/master/docs/CX7550.md).
 
+Contributing? The rules this adapter is developed by - for people and for their AI tools alike - are in [AGENTS.md](https://github.com/iobroker-community-adapters/ioBroker.philips-air/blob/master/AGENTS.md).
+
 ## Changelog
+### **WORK IN PROGRESS**
+- (tt-tom17) The rules this adapter is developed by are now in `AGENTS.md` in the repository, for contributors and their AI tools alike
+
 ### 2.5.0 (2026-12-10)
 - (tt-tom17) AC3221/AC3737: the device error register is now decoded bit by bit, so combined warnings such as "no water + pre-filter must be cleaned" are shown in plain text instead of as an unknown code. On the AC3221 the error state appears at all for the first time - it used to sit under unknownStates (GitHub #423)
 - (tt-tom17) New device model "AC3421" for the AC3421/13 (purifier with humidifier): same controls as the AC3221 - including all five fan speeds and the medium step - plus the humidity target as a writable data point and all three filter pairs (pre-filter, HEPA, humidification element) (GitHub #423)

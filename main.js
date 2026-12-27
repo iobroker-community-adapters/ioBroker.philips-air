@@ -318,7 +318,7 @@ function coerceToType(value, type) {
  * Reset a filter counter: write the total runtime the device reported back as remaining hours. The
  * next status frame has to report that value, otherwise the usual "did not apply it" warning appears.
  *
- * @param name the button name (e.g. "resetPreFilter")
+ * @param name the button name (e.g. "resetFilterCleaning")
  * @param value the written state value; only true triggers the reset
  */
 function resetFilter(name, value) {

@@ -5,17 +5,17 @@
     "news": {
       "2.6.0": {
         "en": "The rules this adapter is developed by are now in `AGENTS.md` in the repository, for contributors and their AI tools alike\nNew device model \"AC0950\" for the AC0950/10",
-        "de": "Die Regeln für diesen Adapter sind jetzt in `Agents.md` im Archiv für Mitwirkende und ihre KI-Tools\nNeues Gerätemodell „AC0950\" für den AC0950/10",
-        "ru": "Правила, по которым разработан этот адаптер, теперь доступны в репозитории `Agents.md` как для авторов, так и для их инструментов искусственного интеллекта\nНовая модель устройства «AC0950» для AC0950/10",
-        "pt": "As regras do adaptador estão agora em `Agents.md` no repositório, para colaboradores e suas ferramentas de IA\nNovo modelo “AC0950\" para o AC0950/10",
-        "nl": "De regels volgens welke deze adapter is ontwikkeld, staan nu in `Agents.md` in de repository, zowel voor bijdragers als voor hun AI-tools\nNieuw apparaatmodel „AC0950\" voor de AC0950/10",
-        "fr": "Les règles développées par cet adaptateur sont désormais dans le dépôt `Agents.md`, pour les contributeurs et leurs outils d'IA\nNouveau modèle « AC0950 » pour l'AC0950/10",
-        "it": "Le regole di questo adattatore sono ora in `Agents.md` nel repository, sia per i contributori che per i loro strumenti AI\nNuovo modello di dispositivo «AC0950\" per l'AC0950/10",
-        "es": "Las reglas que ha desarrollado este adaptador están ahora en «Agents.md» del repositorio, tanto para los colaboradores como para sus herramientas de IA\nNuevo modelo de dispositivo «AC0950» para el AC0950/10",
-        "pl": "Reguły, przez które ten adapter został opracowany, znajdują się teraz w „Agents.md” w repozytorium, zarówno dla współpracowników, jak i ich narzędzi AI\nNowy model urządzenia „AC0950” dla AC0950/10",
-        "uk": "Правила, за якими розроблений цей адаптер, тепер знаходяться в `Agents.md` у сховищі, як для авторів, так і для їхніх інструментів AI\nНова модель пристрою «AC0950\" для AC0950/10",
-        "zh-cn": "该适配器开发的规则现在位于存储库的 `Agents.md`中，供贡献者及其人工智能工具使用\nAC0950/10 的新设备型号 AC0950"
-      },
+        "de": "Die Regeln, nach denen dieser Adapter entwickelt wird, stehen jetzt in `AGENTS.md` im Repository – für Mitwirkende und ihre KI-Werkzeuge\nNeues Gerätemodell „AC0950“ für den AC0950/10",
+        "ru": "Правила, по которым разрабатывается этот адаптер, теперь находятся в `AGENTS.md` в репозитории — как для участников, так и для их ИИ-инструментов\nНовая модель устройства «AC0950» для AC0950/10",
+        "pt": "As regras segundo as quais este adaptador é desenvolvido estão agora em `AGENTS.md` no repositório, para colaboradores e as suas ferramentas de IA\nNovo modelo de dispositivo “AC0950” para o AC0950/10",
+        "nl": "De regels volgens welke deze adapter wordt ontwikkeld, staan nu in `AGENTS.md` in de repository, zowel voor bijdragers als voor hun AI-tools\nNieuw apparaatmodel „AC0950” voor de AC0950/10",
+        "fr": "Les règles selon lesquelles cet adaptateur est développé se trouvent désormais dans `AGENTS.md` dans le dépôt, pour les contributeurs comme pour leurs outils d’IA\nNouveau modèle d’appareil « AC0950 » pour l’AC0950/10",
+        "it": "Le regole secondo cui questo adattatore viene sviluppato si trovano ora in `AGENTS.md` nel repository, sia per i contributori sia per i loro strumenti di IA\nNuovo modello di dispositivo «AC0950» per l’AC0950/10",
+        "es": "Las reglas según las cuales se desarrolla este adaptador están ahora en `AGENTS.md` en el repositorio, tanto para los colaboradores como para sus herramientas de IA\nNuevo modelo de dispositivo «AC0950» para el AC0950/10",
+        "pl": "Zasady, według których rozwijany jest ten adapter, znajdują się teraz w `AGENTS.md` w repozytorium – zarówno dla współtwórców, jak i ich narzędzi AI\nNowy model urządzenia „AC0950” dla AC0950/10",
+        "uk": "Правила, за якими розробляється цей адаптер, тепер містяться у `AGENTS.md` у репозиторії — як для учасників, так і для їхніх ШІ-інструментів\nНова модель пристрою «AC0950» для AC0950/10",
+        "zh-cn": "本适配器的开发规则现已写入仓库中的 `AGENTS.md`，供贡献者及其 AI 工具参考\n新增设备型号“AC0950”（适用于 AC0950/10）"
+    },
       "2.5.0": {
         "en": "AC3221/AC3737: the device error register is now decoded bit by bit, so combined warnings such as \"no water + pre-filter must be cleaned\" are shown in plain text instead of as an unknown code. On the AC3221 the error state appears at all for the first time - it used to sit under unknownStates (GitHub #423)\nNew device model \"AC3421\" for the AC3421/13 (purifier with humidifier): same controls as the AC3221 - including all five fan speeds and the medium step - plus the humidity target as a writable data point and all three filter pairs (pre-filter, HEPA, humidification element) (GitHub #423)",
         "de": "AC3221/AC3737: Das Fehlerregister wird jetzt Stück für Stück dekodiert, sodass Warnungen wie „kein Wasser und kein Vorfilter gereinigt werden“ statt als unbekannter Code angezeigt. Auf dem AC3221 erscheint der Fehlerstatus zum ersten Mal — früher war er unter UnknownStates (GitHub #423)\nNeues Gerätemodell „AC3421\" für den AC3421/13 (Luftreiniger mit Luftbefeuchter): Gleiche Steuerung wie der AC3221 — inklusive fünf Lüfterstufen und mittlerer Stufe — plus Feuchtesollwert als beschreibbarer Datenpunkt und alle drei Filterpaare (Vorfilter, HEPA, Befeuchtungselement) (GitHub #423)",

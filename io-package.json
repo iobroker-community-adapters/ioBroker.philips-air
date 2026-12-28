@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "philips-air",
-    "version": "2.5.0",
+    "version": "2.6.0",
     "news": {
+      "2.6.0": {
+        "en": "The rules this adapter is developed by are now in `AGENTS.md` in the repository, for contributors and their AI tools alike\nNew device model \"AC0950\" for the AC0950/10",
+        "de": "Die Regeln für diesen Adapter sind jetzt in `Agents.md` im Archiv für Mitwirkende und ihre KI-Tools\nNeues Gerätemodell „AC0950\" für den AC0950/10",
+        "ru": "Правила, по которым разработан этот адаптер, теперь доступны в репозитории `Agents.md` как для авторов, так и для их инструментов искусственного интеллекта\nНовая модель устройства «AC0950» для AC0950/10",
+        "pt": "As regras do adaptador estão agora em `Agents.md` no repositório, para colaboradores e suas ferramentas de IA\nNovo modelo “AC0950\" para o AC0950/10",
+        "nl": "De regels volgens welke deze adapter is ontwikkeld, staan nu in `Agents.md` in de repository, zowel voor bijdragers als voor hun AI-tools\nNieuw apparaatmodel „AC0950\" voor de AC0950/10",
+        "fr": "Les règles développées par cet adaptateur sont désormais dans le dépôt `Agents.md`, pour les contributeurs et leurs outils d'IA\nNouveau modèle « AC0950 » pour l'AC0950/10",
+        "it": "Le regole di questo adattatore sono ora in `Agents.md` nel repository, sia per i contributori che per i loro strumenti AI\nNuovo modello di dispositivo «AC0950\" per l'AC0950/10",
+        "es": "Las reglas que ha desarrollado este adaptador están ahora en «Agents.md» del repositorio, tanto para los colaboradores como para sus herramientas de IA\nNuevo modelo de dispositivo «AC0950» para el AC0950/10",
+        "pl": "Reguły, przez które ten adapter został opracowany, znajdują się teraz w „Agents.md” w repozytorium, zarówno dla współpracowników, jak i ich narzędzi AI\nNowy model urządzenia „AC0950” dla AC0950/10",
+        "uk": "Правила, за якими розроблений цей адаптер, тепер знаходяться в `Agents.md` у сховищі, як для авторів, так і для їхніх інструментів AI\nНова модель пристрою «AC0950\" для AC0950/10",
+        "zh-cn": "该适配器开发的规则现在位于存储库的 `Agents.md`中，供贡献者及其人工智能工具使用\nAC0950/10 的新设备型号 AC0950"
+      },
       "2.5.0": {
         "en": "AC3221/AC3737: the device error register is now decoded bit by bit, so combined warnings such as \"no water + pre-filter must be cleaned\" are shown in plain text instead of as an unknown code. On the AC3221 the error state appears at all for the first time - it used to sit under unknownStates (GitHub #423)\nNew device model \"AC3421\" for the AC3421/13 (purifier with humidifier): same controls as the AC3221 - including all five fan speeds and the medium step - plus the humidity target as a writable data point and all three filter pairs (pre-filter, HEPA, humidification element) (GitHub #423)",
         "de": "AC3221/AC3737: Das Fehlerregister wird jetzt Stück für Stück dekodiert, sodass Warnungen wie „kein Wasser und kein Vorfilter gereinigt werden“ statt als unbekannter Code angezeigt. Auf dem AC3221 erscheint der Fehlerstatus zum ersten Mal — früher war er unter UnknownStates (GitHub #423)\nNeues Gerätemodell „AC3421\" für den AC3421/13 (Luftreiniger mit Luftbefeuchter): Gleiche Steuerung wie der AC3221 — inklusive fünf Lüfterstufen und mittlerer Stufe — plus Feuchtesollwert als beschreibbarer Datenpunkt und alle drei Filterpaare (Vorfilter, HEPA, Befeuchtungselement) (GitHub #423)",
@@ -80,19 +93,6 @@
         "pl": "Dodano połączone ustawienie predefiniowane alergen/sen („Allergie-/Ruhemodus”) zgłoszone przez AC4236/14 (VMI1)\nKlasyczne urządzenia pokazują teraz całkowitą żywotność filtra obok pozostałych godzin oraz język urządzenia i wersję (VMI1)\nOstrzeżenie „niewłaściwy model urządzenia” nie jest już wyciszane przez pojedynczy rejestr, którego używają oba modele (VMI1)\nNaprawiono atrybut urządzenia zapisany jak jedna z własnych nazw stanów adaptera, traktowany jako wartość odwzorowana (VMI1)",
         "uk": "Додано комбінований попередній стиль алерген/сну («Алергія-/Ругемод»), про який повідомляє AC4236/14 (VMI1)\nКласичні пристрої тепер показують загальний термін служби фільтра поруч із рештою годин, а також мову пристрою та версію (VMI1)\nПопередження про «неправильну модель пристрою» більше не приглушується одним реєстром, який використовують обидві моделі (VMI1)\nВиправлено атрибут пристрою, написаний як одне з власних імен стану адаптера, що розглядається як відображене значення (VMI1)",
         "zh-cn": "添加了 AC4236/14 (VMI1) 报告的综合过敏原/睡眠预设（“Allergie-/Ruhemodus”）\n现在，经典设备在剩余小时数旁边显示滤镜的总寿命，以及设备语言和版本 (VMI1)\n两种型号都使用的单个寄存器 (VMI1) 不再消除 “错误的设备型号” 警告\n修复了拼写为适配器自身状态名称的设备属性被视为映射值的问题 (VMI1)"
-      },
-      "2.1.0": {
-        "en": "Quiet CoAP devices such as the CX7550/01 no longer reconnect every few minutes; the log stays clean.\nReconnection to an unreachable device is retried at growing intervals.\nNew option: the log level for unknown device attributes can be changed (info/debug).",
-        "de": "Ruhige CoAP-Geräte wie der CX7550/01 verbinden sich nicht mehr alle paar Minuten neu; das Log läuft nicht mehr voll.\nBei einem nicht erreichbaren Gerät wird die Verbindung in wachsenden Abständen erneut versucht.\nNeue Option: Für unbekannte Geräte-Attribute kann das Loglevel geändert werden (Info/Debug).",
-        "ru": "Тихие устройства CoAP, например CX7550/01, больше не переподключаются каждые несколько минут; журнал остаётся чистым.\nСоединение с недоступным устройством повторяется с увеличивающимися интервалами.\nНовая опция: для неизвестных атрибутов устройства можно изменить уровень журналирования (info/debug).",
-        "pt": "Dispositivos CoAP silenciosos, como o CX7550/01, deixam de se reconectar a cada poucos minutos; o registo fica limpo.\nA ligação a um dispositivo inacessível é repetida em intervalos crescentes.\nNova opção: o nível de registo dos atributos desconhecidos do dispositivo pode ser alterado (info/debug).",
-        "nl": "Stille CoAP-apparaten zoals de CX7550/01 maken niet meer om de paar minuten opnieuw verbinding; het log blijft schoon.\nDe verbinding met een onbereikbaar apparaat wordt met steeds grotere tussenpozen opnieuw geprobeerd.\nNieuwe optie: het logniveau voor onbekende apparaatattributen kan worden gewijzigd (info/debug).",
-        "fr": "Les appareils CoAP silencieux comme le CX7550/01 ne se reconnectent plus toutes les quelques minutes ; le journal reste propre.\nLa connexion à un appareil injoignable est retentée à intervalles croissants.\nNouvelle option : le niveau de journalisation des attributs d’appareil inconnus peut être modifié (info/debug).",
-        "it": "I dispositivi CoAP silenziosi come il CX7550/01 non si riconnettono più ogni pochi minuti; il log resta pulito.\nLa connessione a un dispositivo irraggiungibile viene ritentata a intervalli crescenti.\nNuova opzione: il livello di log per gli attributi sconosciuti del dispositivo può essere modificato (info/debug).",
-        "es": "Los dispositivos CoAP silenciosos como el CX7550/01 ya no se reconectan cada pocos minutos; el registro se mantiene limpio.\nLa conexión con un dispositivo inaccesible se reintenta en intervalos crecientes.\nNueva opción: se puede cambiar el nivel de registro de los atributos desconocidos del dispositivo (info/debug).",
-        "pl": "Ciche urządzenia CoAP, takie jak CX7550/01, nie łączą się ponownie co kilka minut; dziennik pozostaje czysty.\nPołączenie z niedostępnym urządzeniem jest ponawiane w rosnących odstępach.\nNowa opcja: poziom logowania nieznanych atrybutów urządzenia można zmienić (info/debug).",
-        "uk": "Тихі пристрої CoAP, як-от CX7550/01, більше не перепідключаються кожні кілька хвилин; журнал лишається чистим.\nЗ’єднання з недоступним пристроєм повторюється зі зростаючими інтервалами.\nНова опція: рівень журналювання невідомих атрибутів пристрою можна змінити (info/debug).",
-        "zh-cn": "CX7550/01 等安静的 CoAP 设备不再每隔几分钟重新连接，日志保持干净。\n与无法访问的设备的连接按逐渐增大的间隔重试。\n新增选项：可更改未知设备属性的日志级别（info/debug）。"
       }
     },
     "titleLang": {

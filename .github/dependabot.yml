@@ -3,12 +3,13 @@ version: 2
 updates:
 
   - package-ecosystem: 'npm'
-    directory: '/'
+    directories: 
+      - '**/*'
     schedule:
       interval: 'cron'
       timezone: 'Europe/Berlin'
       cronjob: '54 2 28 * *'
-    open-pull-requests-limit: 15
+    open-pull-requests-limit: 25
     versioning-strategy: 'increase'
     cooldown:
       default-days: 7
@@ -24,3 +25,5 @@ updates:
       timezone: 'Europe/Berlin'
       cronjob: '54 2 28 * *'
     open-pull-requests-limit: 15
+    cooldown:
+      default-days: 7

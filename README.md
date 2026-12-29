@@ -33,7 +33,7 @@ Contributing? The rules this adapter is developed by - for people and for their 
 ### 2.6.0 (2026-12-28)
 - (tt-tom17) The rules this adapter is developed by are now in `AGENTS.md` in the repository, for contributors and their AI tools alike
 - (Apropo1710) New device model "AC0950" for the AC0950/10: mode, timer and the other controls, plus two buttons to reset the filter counters after cleaning or replacing the filter (GitHub #429)
-- (tt-tom17) New device model "AMF970" for the AMF970/10 Air Performer 9000 (4-in-1 purifier, fan, heater and humidifier): operating mode, heater target temperature and oscillation angle as writable data points, plus the purifier readings and the error register. Built from a start-up frame and not yet confirmed on the device (GitHub #428)
+- (tt-tom17) New device model "AMF970" for the AMF970/10 Air Performer 9000 (4-in-1 purifier, fan, heater and humidifier): operating mode, heater target temperature and oscillation angle as writable data points, the display choice and the gas concentration, plus both filter pairs of the air filter and of the humidification element. Confirmed on the device (GitHub #428)
 
 ### 2.5.0 (2026-12-10)
 - (tt-tom17) AC3221/AC3737: the device error register is now decoded bit by bit, so combined warnings such as "no water + pre-filter must be cleaned" are shown in plain text instead of as an unknown code. On the AC3221 the error state appears at all for the first time - it used to sit under unknownStates (GitHub #423)

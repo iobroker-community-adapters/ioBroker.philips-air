@@ -1101,8 +1101,18 @@ describe('mapping - AMF970 (GitHub #428)', () => {
             D03120: 1,
             D03125: 50,
             D03224: 233,
-            D0520D: 626,
+            D0520D: 598,
             D05207: 720,
+            D0540E: 14400,
+            D05408: 14400,
+            D0540F: 232,
+            D05409: 360,
+            D05410: 1672,
+            D0540A: 1800,
+            D0312A: 1,
+            D0312B: 1,
+            D03133: 0,
+            D03122: 1,
             D03240: 0,
         };
         renameReported(reported);
@@ -1123,8 +1133,18 @@ describe('mapping - AMF970 (GitHub #428)', () => {
             allergenIndex: 1,
             humidity: 50,
             temperature: 23.3,
-            preFilterCleanInHours: 626,
+            preFilterCleanInHours: 598,
             preFilterTotalHours: 720,
+            hepaFilterReplaceInHours: 14400,
+            hepaFilterTotalHours: 14400,
+            wickFilterCleanInHours: 232,
+            wickFilterCleanTotalHours: 360,
+            wickFilterReplaceInHours: 1672,
+            wickFilterTotalHours: 1800,
+            preferredIndex: 'pm2.5',
+            preferredIndexReported: 'pm2.5',
+            displayTemperature: false,
+            gasConcentration: 'good',
             error: 'none',
         });
     });
@@ -1181,11 +1201,60 @@ describe('mapping - AMF970 (GitHub #428)', () => {
         expect(modelsOwningRawKey('D03105')).to.not.include('AMF970');
     });
 
-    it('leaves the four unassigned filter pairs and the humidity target unmapped', () => {
-        ['D0540E', 'D05408', 'D0540F', 'D05409', 'D05410', 'D0540A', 'D05412', 'D0540C', 'D03128', 'D0313F'].forEach(
-            raw => {
-                expect(mapping[raw], raw).to.be.undefined;
-            },
-        );
+    it('assigns the four filter pairs the way the app percentages do (GitHub #428)', () => {
+        // Two app sections with two counters each; the percentages pin every pair down.
+        const pairs = [
+            ['D0520D', 'D05207', 'preFilterCleanInHours', 'preFilterTotalHours'],
+            ['D0540E', 'D05408', 'hepaFilterReplaceInHours', 'hepaFilterTotalHours'],
+            ['D0540F', 'D05409', 'wickFilterCleanInHours', 'wickFilterCleanTotalHours'],
+            ['D05410', 'D0540A', 'wickFilterReplaceInHours', 'wickFilterTotalHours'],
+        ];
+        for (const [rest, total, restName, totalName] of pairs) {
+            expect(mapping[rest].name, rest).to.equal(restName);
+            expect(mapping[total].name, total).to.equal(totalName);
+            expect(channelOf(mapping[rest]), rest).to.equal('filter');
+            expect(channelOf(mapping[total]), total).to.equal('filter');
+        }
+    });
+
+    it('leaves the pair without an app counterpart and the unmeasured registers unmapped', () => {
+        // D05412/D0540C reads 0 of 4800 h and nothing in the app shows it; D03189 is two states, not a
+        // level; D03128 and D0313F have never appeared in a frame.
+        ['D05412', 'D0540C', 'D03189', 'D03128', 'D0313F'].forEach(raw => {
+            expect(mapping[raw], raw).to.be.undefined;
+        });
+    });
+
+    it('does not offer turbo - the device ignores it (GitHub #428)', () => {
+        expect(mapping.D0310C.options[18]).to.be.undefined;
+        expect(Object.values(mapping.D0310C.options)).to.have.members([
+            'auto',
+            'speed1',
+            'speed2',
+            'speed3',
+            'speed4',
+            'speed5',
+            'speed6',
+            'speed7',
+            'speed8',
+            'speed9',
+            'speed10',
+            'sleep',
+        ]);
+    });
+
+    it('maps the display choice as a control and its echo read-only', () => {
+        expect(channelOf(mapping.D0312A)).to.equal('control');
+        expect(channelOf(mapping.D0312B)).to.equal('status');
+        expect(mapping.D0312B.control).to.be.undefined;
+        expect(buildControlPayload({ preferredIndex: 'gas' })).to.deep.equal({ D0312A: 2 });
+        expect(stateCommon(mapping.D0312A).states).to.have.all.keys('allergen', 'pm2.5', 'gas');
+    });
+
+    it('grades the gas concentration read-only', () => {
+        const reported = { D03122: 3 };
+        renameReported(reported);
+        expect(reported.gasConcentration).to.equal('poor');
+        expect(mapping.D03122.control).to.be.undefined;
     });
 });

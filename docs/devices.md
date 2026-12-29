@@ -75,9 +75,13 @@ One naming question comes up with these devices: `preFilterCleanInHours` counts 
 
 ### Philips AMF970/10 Air Performer 9000 (4-in-1)
 
-The `AMF970` entry was built from the start-up frame of an AMF970/10 and three observations its owner made in the app (GitHub #428), cross-checked against the CX7550 table and the AMF765/AMF870 classes of kongo09's philips-airpurifier-coap. It is not confirmed on the device yet. What it adds over the fan profiles: `control.operatingMode` (fan / circulation / heating / humidification), `control.targetTemperature` for the heater (1 - 37 °C) and `control.oscillationAngle` in degrees (0 = off, 30 - 350 in steps of 5) in place of the on/off switch of the CX7550. The purifier readings (`pm25`, `allergenIndex`, `humidity`, `temperature`), the pre-filter pair and the error register are mapped as on the AC3221.
+The `AMF970` entry was built from the start-up frame of an AMF970/10 (GitHub #428) and then confirmed on that device. What it adds over the fan profiles: `control.operatingMode` (fan / circulation / heating / humidification), `control.targetTemperature` for the heater (1 - 37 °C) and `control.oscillationAngle` in degrees (0 = off, 30 - 350 in steps of 5) in place of the on/off switch of the CX7550 - all three confirmed in both directions, so the device follows ioBroker and ioBroker follows the app. The purifier readings, the display choice (`control.preferredIndex`: allergen / PM2.5 / gas), the graded `status.gasConcentration` and the error register come with it.
 
-Not mapped yet, pending measurements: four further filter pairs, the humidity target and the heater's action register. They stay under `unknownStates` until the values the app shows can be matched against them.
+The fan offers ten speeds plus auto and sleep. There is deliberately **no turbo step**: the reporter selected it and the device did nothing, so offering it would promise something that does not work. Note that "auto" is the Auto+ mode on this device.
+
+This 4-in-1 has one cylindrical air filter (HEPA, active carbon and pre-filter in one) and a separate humidification element, and the app gives **each of them two counters** - one for cleaning, one for service life. The adapter follows that split: `preFilterCleanInHours` (720 h) and `hepaFilterReplaceInHours` (14400 h) belong to the air filter, `wickFilterCleanInHours` (360 h) and `wickFilterReplaceInHours` (1800 h) to the humidification element. Each pair was matched against the percentage the app shows for it.
+
+Not mapped: one further filter pair (4800 h) that reads 0 and has no counterpart anywhere in the app, the water-tank register, and the humidity target - which has never appeared in a status frame. They stay under `unknownStates`.
 
 ### Philips/Versuni CX3550/01 fan
 

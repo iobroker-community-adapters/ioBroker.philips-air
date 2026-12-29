@@ -75,9 +75,13 @@ Eine Benennungsfrage kommt bei diesen Geräten regelmäßig auf: `preFilterClean
 
 ### Philips AMF970/10 Air Performer 9000 (4-in-1)
 
-Der Eintrag `AMF970` entstand aus dem Startframe eines AMF970/10 und drei Beobachtungen, die sein Besitzer in der App gemacht hat (GitHub #428), gegengeprüft an der CX7550-Tabelle und den Klassen AMF765/AMF870 aus kongo09s philips-airpurifier-coap. Am Gerät bestätigt ist er noch nicht. Was er gegenüber den Ventilator-Profilen hinzufügt: `control.operatingMode` (Ventilator / Zirkulation / Heizung / Befeuchtung), `control.targetTemperature` für die Heizung (1 – 37 °C) und `control.oscillationAngle` in Grad (0 = aus, 30 – 350 in Schritten von 5) anstelle des Ein/Aus-Schalters des CX7550. Die Messwerte des Luftreinigers (`pm25`, `allergenIndex`, `humidity`, `temperature`), das Vorfilter-Paar und das Fehlerregister sind wie beim AC3221 zugeordnet.
+Der Eintrag `AMF970` entstand aus dem Startframe eines AMF970/10 (GitHub #428) und wurde anschließend an diesem Gerät bestätigt. Was er gegenüber den Ventilator-Profilen hinzufügt: `control.operatingMode` (Ventilator / Zirkulation / Heizung / Befeuchtung), `control.targetTemperature` für die Heizung (1 – 37 °C) und `control.oscillationAngle` in Grad (0 = aus, 30 – 350 in Schritten von 5) anstelle des Ein/Aus-Schalters des CX7550 – alle drei in beide Richtungen geprüft, das Gerät folgt also ioBroker und ioBroker folgt der App. Dazu kommen die Messwerte des Luftreinigers, die Display-Auswahl (`control.preferredIndex`: Allergenindex / PM2.5 / Gas), die bewertete `status.gasConcentration` und das Fehlerregister.
 
-Noch nicht zugeordnet, bis Messungen vorliegen: vier weitere Filterpaare, das Feuchteziel und das Aktionsregister der Heizung. Sie bleiben unter `unknownStates`, bis sich die Werte der App ihnen zuordnen lassen.
+Der Ventilator bietet zehn Stufen plus Auto und Sleep. **Turbo gibt es bewusst nicht**: Der Melder hat die Stufe gewählt und das Gerät tat nichts – ein Eintrag dafür würde etwas versprechen, das nicht funktioniert. „Auto" ist an diesem Gerät übrigens der Auto+-Modus.
+
+Dieses 4-in-1-Gerät hat einen zylindrischen Luftfilter (HEPA, Aktivkohle und Vorfilter in einem) und ein separates Befeuchtungselement, und die App zeigt zu **jedem von beiden zwei Zähler** – einen für die Reinigung, einen für die Lebensdauer. Der Adapter bildet das ab: `preFilterCleanInHours` (720 h) und `hepaFilterReplaceInHours` (14400 h) gehören zum Luftfilter, `wickFilterCleanInHours` (360 h) und `wickFilterReplaceInHours` (1800 h) zum Befeuchtungselement. Jedes Paar wurde gegen den Prozentwert geprüft, den die App dafür anzeigt.
+
+Nicht zugeordnet: ein weiteres Filterpaar (4800 h), das auf 0 steht und in der App nirgends auftaucht, das Register des Wassertanks sowie das Feuchteziel, das in keinem Statusframe erscheint. Sie bleiben unter `unknownStates`.
 
 ### Philips/Versuni CX3550/01 Ventilator
 

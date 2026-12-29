@@ -75,13 +75,15 @@ Eine Benennungsfrage kommt bei diesen Geräten regelmäßig auf: `preFilterClean
 
 ### Philips AMF970/10 Air Performer 9000 (4-in-1)
 
-Der Eintrag `AMF970` entstand aus dem Startframe eines AMF970/10 (GitHub #428) und wurde anschließend an diesem Gerät bestätigt. Was er gegenüber den Ventilator-Profilen hinzufügt: `control.operatingMode` (Ventilator / Zirkulation / Heizung / Befeuchtung), `control.targetTemperature` für die Heizung (1 – 37 °C) und `control.oscillationAngle` in Grad (0 = aus, 30 – 350 in Schritten von 5) anstelle des Ein/Aus-Schalters des CX7550 – alle drei in beide Richtungen geprüft, das Gerät folgt also ioBroker und ioBroker folgt der App. Dazu kommen die Messwerte des Luftreinigers, die Display-Auswahl (`control.preferredIndex`: Allergenindex / PM2.5 / Gas), die bewertete `status.gasConcentration` und das Fehlerregister.
+Der Eintrag `AMF970` entstand aus dem Startframe eines AMF970/10 (GitHub #428) und wurde anschließend an diesem Gerät bestätigt. Was er gegenüber den Ventilator-Profilen hinzufügt: `control.operatingMode` (Ventilator / Zirkulation / Heizung / Befeuchtung), `control.targetTemperature` für die Heizung (1 – 37 °C) und `control.oscillationAngle` in Grad (0 = aus, 30 – 350 in Schritten von 5) anstelle des Ein/Aus-Schalters des CX7550 – alle drei in beide Richtungen geprüft, das Gerät folgt also ioBroker und ioBroker folgt der App. Dazu kommen die Messwerte des Luftreinigers, die Display-Auswahl (`control.preferredIndex`: Allergenindex / PM2.5 / Gas – schreibbar, das Gerät behält, was ioBroker setzt), die bewertete `status.gasConcentration` und das Fehlerregister.
+
+Die Befeuchter-Seite hat `control.targetHumidity` in Prozent und `status.waterPresent` als Ja/Nein-Zustand. Letzteres ist bewusst **kein** Füllstand: Das Gerät hat keinen Pegelmesser, nur einen Magnetkontakt, und meldet genau zwei Werte. Wassermangel erscheint zusätzlich in `device.error`.
 
 Der Ventilator bietet zehn Stufen plus Auto und Sleep. **Turbo gibt es bewusst nicht**: Der Melder hat die Stufe gewählt und das Gerät tat nichts – ein Eintrag dafür würde etwas versprechen, das nicht funktioniert. „Auto" ist an diesem Gerät übrigens der Auto+-Modus.
 
 Dieses 4-in-1-Gerät hat einen zylindrischen Luftfilter (HEPA, Aktivkohle und Vorfilter in einem) und ein separates Befeuchtungselement, und die App zeigt zu **jedem von beiden zwei Zähler** – einen für die Reinigung, einen für die Lebensdauer. Der Adapter bildet das ab: `preFilterCleanInHours` (720 h) und `hepaFilterReplaceInHours` (14400 h) gehören zum Luftfilter, `wickFilterCleanInHours` (360 h) und `wickFilterReplaceInHours` (1800 h) zum Befeuchtungselement. Jedes Paar wurde gegen den Prozentwert geprüft, den die App dafür anzeigt.
 
-Nicht zugeordnet: ein weiteres Filterpaar (4800 h), das auf 0 steht und in der App nirgends auftaucht, das Register des Wassertanks sowie das Feuchteziel, das in keinem Statusframe erscheint. Sie bleiben unter `unknownStates`.
+Nicht zugeordnet: ein weiteres Filterpaar (4800 h), das auf 0 steht und in der App nirgends auftaucht. Ein Zähler auf null läse sich als verbrauchter Filter, deshalb bleibt das Paar unter `unknownStates`, bis jemand findet, wozu es gehört.
 
 ### Philips/Versuni CX3550/01 Ventilator
 

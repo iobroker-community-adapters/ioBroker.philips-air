@@ -1083,7 +1083,9 @@ describe('mapping - AMF970 (GitHub #428)', () => {
 
     it('maps the registers of the start-up frame from GitHub #428', () => {
         // The values the reporter's frame carried for the mapped registers (he ran the CX7550 profile,
-        // so registers that profile maps are not in his log and carry plausible values here).
+        // so registers that profile maps are not in his log and carry plausible values here). D0520D is
+        // the value he read back on request in the second round, which is what confirmed the pair.
+        // D03128 and D03189 are not in this frame - they were measured separately, see their own tests.
         const reported = {
             D01S05: 'AMF970/10',
             D03102: 1,
@@ -1101,7 +1103,7 @@ describe('mapping - AMF970 (GitHub #428)', () => {
             D03120: 1,
             D03125: 50,
             D03224: 233,
-            D0520D: 598,
+            D0520D: 590,
             D05207: 720,
             D0540E: 14400,
             D05408: 14400,
@@ -1133,7 +1135,7 @@ describe('mapping - AMF970 (GitHub #428)', () => {
             allergenIndex: 1,
             humidity: 50,
             temperature: 23.3,
-            preFilterCleanInHours: 598,
+            preFilterCleanInHours: 590,
             preFilterTotalHours: 720,
             hepaFilterReplaceInHours: 14400,
             hepaFilterTotalHours: 14400,
@@ -1218,11 +1220,41 @@ describe('mapping - AMF970 (GitHub #428)', () => {
     });
 
     it('leaves the pair without an app counterpart and the unmeasured registers unmapped', () => {
-        // D05412/D0540C reads 0 of 4800 h and nothing in the app shows it; D03189 is two states, not a
-        // level; D03128 and D0313F have never appeared in a frame.
-        ['D05412', 'D0540C', 'D03189', 'D03128', 'D0313F'].forEach(raw => {
+        // D05412/D0540C reads 0 of 4800 h and nothing in the app shows it - and the reporter's two
+        // identical air filters cannot explain it either, both are as old as the device. D0313F has
+        // never appeared in a frame.
+        ['D05412', 'D0540C', 'D0313F'].forEach(raw => {
             expect(mapping[raw], raw).to.be.undefined;
         });
+    });
+
+    it('takes the humidity target from the register the reporter wrote with the AC3421 profile', () => {
+        // Same register as the AC3421/AC3737 use for the same purpose, and he confirmed the write on
+        // his AMF970 while that profile was active (GitHub #428, 2026-12-30).
+        expect(mapping.D03128.name).to.equal('targetHumidity');
+        expect(channelOf(mapping.D03128)).to.equal('control');
+        const common = stateCommon(mapping.D03128);
+        expect(common).to.include({ type: 'number', role: 'level.humidity', unit: '%', write: true });
+        // No invented range: the AC3421's 40-70 came from that reporter's app, not from this device.
+        expect(common).to.not.have.property('min');
+        expect(common).to.not.have.property('max');
+        expect(buildControlPayload({ targetHumidity: 55 })).to.deep.equal({ D03128: 55 });
+    });
+
+    it('reports the water as a yes/no state, not as a fill level', () => {
+        const common = stateCommon(mapping.D03189);
+        expect(common).to.include({ type: 'boolean', write: false });
+        expect(common).to.not.have.property('unit');
+        expect(channelOf(mapping.D03189)).to.equal('status');
+        const withWater = { D03189: 100 };
+        renameReported(withWater);
+        expect(withWater).to.deep.equal({ waterPresent: true });
+        const withoutWater = { D03189: 0 };
+        renameReported(withoutWater);
+        expect(withoutWater).to.deep.equal({ waterPresent: false });
+        // Not the HTTP models' percentage name, and not the AC3737's "tank seated" either.
+        expect(mapping.D03189.name).to.not.equal('waterLevel');
+        expect(mapping.D03189.name).to.not.equal('waterTankPresent');
     });
 
     it('does not offer turbo - the device ignores it (GitHub #428)', () => {

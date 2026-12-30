@@ -37,6 +37,7 @@ Beide sind in Millisekunden angegeben und müssen selten geändert werden.
 | AC3221                                                                                                           | `AC3221`              |
 | AC3421/13 2-in-1 Reiniger/Luftbefeuchter                                                                         | `AC3421`              |
 | AC3737/10 2-in-1 Reiniger/Luftbefeuchter                                                                         | `AC3737`              |
+| AMF970/10 Air Performer 9000 4-in-1 (Reiniger, Ventilator, Heizung, Befeuchter)                                  | `AMF970`              |
 | CX3550/01 Standventilator                                                                                        | `CX3550`              |
 | CX7550/01 Turmventilator                                                                                         | `CX7550`              |
 | Alles andere oder im Zweifel                                                                                     | `Generic`             |
@@ -71,6 +72,18 @@ Der Eintrag `AC3421` kam auf demselben Weg von einem AC3421/13 (GitHub #423) und
 Achte auf die Filterlaufzeiten, wenn du die beiden 2-in-1-Modelle vergleichst – sie melden _dieselben_ Registerpaare mit vertauschter Bedeutung. `D05212/D05213` ist beim AC3421/13 das Befeuchtungselement (2400 h), beim AC3737/10 dagegen der HEPA-Filter (2400 h), und `D05408/D0540E` ist beim AC3421/13 der HEPA-Filter (9600 h), beim AC3737/10 das Befeuchtungselement (4800 h). Beide Zuordnungen sind gegen die Prozentwerte geprüft, die die App für das jeweilige Gerät anzeigt – deshalb gehören die Filternamen in das Mapping des einzelnen Modells und nicht in das gemeinsame.
 
 Eine Benennungsfrage kommt bei diesen Geräten regelmäßig auf: `preFilterCleanInHours` zählt die 720 h (30 Tage) bis zur nächsten Vorfilterreinigung herunter, die App zeigt aber überhaupt keinen eigenen Vorfilter – beim AC3421/13 führt sie die Reinigung unter dem Luftfilter auf, neben der Restlaufzeit dieses Filters. Der Grund: Der Vorfilter ist eine _Schicht_ des FY3400-Filters und kein eigenes Teil. Philips hält beides genauso auseinander wie der Adapter: Die Vorfilterschicht ist der Teil, den man reinigt (unter dem Wasserhahn oder mit dem Staubsauger), während der Filter selbst nicht waschbar ist und ersetzt wird. `preFilter*` ist also die Reinigungserinnerung und `hepaFilter*` die Lebensdauer – auch dort, wo die App beides unter einer Überschrift anzeigt.
+
+### Philips AMF970/10 Air Performer 9000 (4-in-1)
+
+Der Eintrag `AMF970` entstand aus dem Startframe eines AMF970/10 (GitHub #428) und wurde anschließend an diesem Gerät bestätigt. Was er gegenüber den Ventilator-Profilen hinzufügt: `control.operatingMode` (Ventilator / Zirkulation / Heizung / Befeuchtung), `control.targetTemperature` für die Heizung (1 – 37 °C) und `control.oscillationAngle` in Grad (0 = aus, 30 – 350 in Schritten von 5) anstelle des Ein/Aus-Schalters des CX7550 – alle drei in beide Richtungen geprüft, das Gerät folgt also ioBroker und ioBroker folgt der App. Dazu kommen die Messwerte des Luftreinigers, die Display-Auswahl (`control.preferredIndex`: Allergenindex / PM2.5 / Gas – schreibbar, das Gerät behält, was ioBroker setzt), die bewertete `status.gasConcentration` und das Fehlerregister.
+
+Die Befeuchter-Seite hat `control.targetHumidity` (30 – 70 %, der Bereich, den die App dieses Geräts anbietet – beim AC3421 beginnt er bei 40) und `status.waterPresent` als Ja/Nein-Zustand. Letzteres ist bewusst **kein** Füllstand: Das Gerät hat keinen Pegelmesser, nur einen Magnetkontakt, und meldet genau zwei Werte. Wassermangel erscheint zusätzlich in `device.error`.
+
+Der Ventilator bietet zehn Stufen plus Auto und Sleep. **Turbo gibt es bewusst nicht**: Der Melder hat die Stufe gewählt und das Gerät tat nichts – ein Eintrag dafür würde etwas versprechen, das nicht funktioniert. „Auto" ist an diesem Gerät übrigens der Auto+-Modus.
+
+Dieses 4-in-1-Gerät hat einen zylindrischen Luftfilter (HEPA, Aktivkohle und Vorfilter in einem) und ein separates Befeuchtungselement, und die App zeigt zu **jedem von beiden zwei Zähler** – einen für die Reinigung, einen für die Lebensdauer. Der Adapter bildet das ab: `preFilterCleanInHours` (720 h) und `hepaFilterReplaceInHours` (14400 h) gehören zum Luftfilter, `wickFilterCleanInHours` (360 h) und `wickFilterReplaceInHours` (1800 h) zum Befeuchtungselement. Jedes Paar wurde gegen den Prozentwert geprüft, den die App dafür anzeigt.
+
+Nicht zugeordnet: ein weiteres Filterpaar (4800 h), das auf 0 steht und in der App nirgends auftaucht. Ein Zähler auf null läse sich als verbrauchter Filter, deshalb bleibt das Paar unter `unknownStates`, bis jemand findet, wozu es gehört.
 
 ### Philips/Versuni CX3550/01 Ventilator
 

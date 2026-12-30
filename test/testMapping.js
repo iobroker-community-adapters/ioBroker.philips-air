@@ -759,7 +759,7 @@ describe('mapping - bestMatchingModels (model hint for Generic)', () => {
         // tells them apart - which is why the hint names both instead of guessing.
         const result = bestMatchingModels(count({ D03102: 1 }));
         expect(result).to.deep.equal({
-            models: ['AC0950', 'AC3221', 'AC3421', 'AC3737', 'CX3550', 'CX7550'],
+            models: ['AC0950', 'AC3221', 'AC3421', 'AC3737', 'AMF970', 'CX3550', 'CX7550'],
             count: 1,
         });
     });
@@ -796,6 +796,7 @@ describe('mapping - modelsOwningRawKey (wrong-model hint)', () => {
             'AC3221',
             'AC3421',
             'AC3737',
+            'AMF970',
         ]);
     });
 
@@ -812,8 +813,10 @@ describe('mapping - modelsOwningRawKey (wrong-model hint)', () => {
     it('does not treat a model read-only register as owned (control-only)', () => {
         // D0310A/D03105 are exposed read-only in the CX3550 table, not as controls, so a correctly
         // configured fan reporting them must never be nagged with a wrong-model hint. D03105 is still
-        // owned by AC3221 and CX7550 (there it IS a control), but no longer by CX3550.
-        expect(modelsOwningRawKey('D0310A')).to.deep.equal([]);
+        // owned by AC3221 and CX7550 (there it IS a control), but no longer by CX3550. D0310A is
+        // owned by the AMF970 alone since GitHub #428 - the first model where it is a real control
+        // (the operating mode) - and still not by CX3550 or AC3737, which read it only.
+        expect(modelsOwningRawKey('D0310A')).to.deep.equal(['AMF970']);
         expect(modelsOwningRawKey('D03105')).to.have.members(['CX7550', 'AC0950', 'AC3221', 'AC3421', 'AC3737']);
     });
 });
@@ -1072,5 +1075,232 @@ describe('mapping - stateCommon numeric bounds (GitHub #423)', () => {
         // Guards against a typo like min: '40' quietly producing a string bound.
         const common = stateCommon({ name: 'x', type: 'number', min: '40', max: null });
         expect(common).to.not.have.any.keys('min', 'max');
+    });
+});
+
+describe('mapping - AMF970 (GitHub #428)', () => {
+    const { renameReported, buildControlPayload, mapping, channelOf } = createMapping('AMF970');
+
+    it('maps the registers of the start-up frame from GitHub #428', () => {
+        // The values the reporter's frame carried for the mapped registers (he ran the CX7550 profile,
+        // so registers that profile maps are not in his log and carry plausible values here). D0520D is
+        // the value he read back on request in the second round, which is what confirmed the pair.
+        // D03129 really was in his log at 100, with a full tank - it was filed as a constant until he
+        // named it as the water contact. D03128 is not in this frame and was measured separately.
+        const reported = {
+            D01S05: 'AMF970/10',
+            D03102: 1,
+            D0310A: 2,
+            D0310C: 0,
+            D0310D: 5,
+            D0310E: 23,
+            D0320F: 0,
+            D03110: 0,
+            D03211: 0,
+            D03103: 0,
+            D03130: 100,
+            D03105: 123,
+            D03221: 1,
+            D03120: 1,
+            D03125: 50,
+            D03224: 233,
+            D0520D: 590,
+            D05207: 720,
+            D0540E: 14400,
+            D05408: 14400,
+            D0540F: 232,
+            D05409: 360,
+            D05410: 1672,
+            D0540A: 1800,
+            D0312A: 1,
+            D0312B: 1,
+            D03129: 100,
+            D03133: 0,
+            D03122: 1,
+            D03240: 0,
+        };
+        renameReported(reported);
+        expect(reported).to.deep.equal({
+            modelId: 'AMF970/10',
+            power: true,
+            operatingMode: 'circulation',
+            mode: 'auto',
+            fanSpeedReported: 'speed5',
+            targetTemperature: 23,
+            oscillationAngle: 0,
+            timerCode: 'off',
+            timerMinutes: 0,
+            childLock: false,
+            beep: true,
+            D03105: 123,
+            pm25: 1,
+            allergenIndex: 1,
+            humidity: 50,
+            temperature: 23.3,
+            preFilterCleanInHours: 590,
+            preFilterTotalHours: 720,
+            hepaFilterReplaceInHours: 14400,
+            hepaFilterTotalHours: 14400,
+            wickFilterCleanInHours: 232,
+            wickFilterCleanTotalHours: 360,
+            wickFilterReplaceInHours: 1672,
+            wickFilterTotalHours: 1800,
+            preferredIndex: 'pm2.5',
+            preferredIndexReported: 'pm2.5',
+            waterPresent: true,
+            displayTemperature: false,
+            gasConcentration: 'good',
+            error: 'none',
+        });
+    });
+
+    it('offers the four operating modes as a writable choice and writes them back as raw codes', () => {
+        expect(channelOf(mapping.D0310A)).to.equal('control');
+        const rawToFriendly = { 1: 'fan', 2: 'circulation', 3: 'heating', 4: 'humidification' };
+        Object.entries(rawToFriendly).forEach(([raw, friendly]) => {
+            const reported = { D0310A: Number(raw) };
+            renameReported(reported);
+            expect(reported.operatingMode).to.equal(friendly);
+            expect(buildControlPayload({ operatingMode: friendly })).to.deep.equal({ D0310A: Number(raw) });
+        });
+        // A plain-text choice list, and not the AC2889's two-way `function` switch.
+        expect(stateCommon(mapping.D0310A).role).to.equal('level.mode');
+        expect(stateCommon(mapping.D0310A).states).to.have.all.keys('fan', 'circulation', 'heating', 'humidification');
+    });
+
+    it('bounds the heater target to 1-37 °C in steps of 1', () => {
+        const common = stateCommon(mapping.D0310E);
+        expect(common).to.include({
+            type: 'number',
+            role: 'level.temperature',
+            unit: '°C',
+            min: 1,
+            max: 37,
+            step: 1,
+            write: true,
+        });
+        expect(buildControlPayload({ targetTemperature: 21 })).to.deep.equal({ D0310E: 21 });
+    });
+
+    it('carries the oscillation as an angle in degrees, not as the CX7550 on/off switch', () => {
+        const common = stateCommon(mapping.D0320F);
+        expect(common).to.include({ type: 'number', unit: '°', min: 0, max: 350, step: 5, write: true });
+        expect(common).to.not.have.property('states');
+        expect(buildControlPayload({ oscillationAngle: 90 })).to.deep.equal({ D0320F: 90 });
+        expect(buildControlPayload({ oscillationAngle: 0 })).to.deep.equal({ D0320F: 0 });
+        const reported = { D0320F: 180 };
+        renameReported(reported);
+        expect(reported.oscillationAngle).to.equal(180);
+    });
+
+    it('knows the 30 min timer step the fans never emit', () => {
+        const reported = { D03110: 1 };
+        renameReported(reported);
+        expect(reported.timerCode).to.equal('30min');
+        expect(buildControlPayload({ timerCode: '30min' })).to.deep.equal({ D03110: 1 });
+    });
+
+    it('exposes D03105 read-only under its raw code so it cannot trip the wrong-model hint', () => {
+        expect(mapping.D03105.control).to.be.undefined;
+        expect(channelOf(mapping.D03105)).to.equal('device');
+        expect(modelsOwningRawKey('D03105')).to.not.include('AMF970');
+    });
+
+    it('assigns the four filter pairs the way the app percentages do (GitHub #428)', () => {
+        // Two app sections with two counters each; the percentages pin every pair down.
+        const pairs = [
+            ['D0520D', 'D05207', 'preFilterCleanInHours', 'preFilterTotalHours'],
+            ['D0540E', 'D05408', 'hepaFilterReplaceInHours', 'hepaFilterTotalHours'],
+            ['D0540F', 'D05409', 'wickFilterCleanInHours', 'wickFilterCleanTotalHours'],
+            ['D05410', 'D0540A', 'wickFilterReplaceInHours', 'wickFilterTotalHours'],
+        ];
+        for (const [rest, total, restName, totalName] of pairs) {
+            expect(mapping[rest].name, rest).to.equal(restName);
+            expect(mapping[total].name, total).to.equal(totalName);
+            expect(channelOf(mapping[rest]), rest).to.equal('filter');
+            expect(channelOf(mapping[total]), total).to.equal('filter');
+        }
+    });
+
+    it('leaves the pair without an app counterpart and the unmeasured registers unmapped', () => {
+        // D05412/D0540C reads 0 of 4800 h and nothing in the app shows it - and the reporter's two
+        // identical air filters cannot explain it either, both are as old as the device. D0313F has
+        // never appeared in a frame.
+        ['D05412', 'D0540C', 'D0313F'].forEach(raw => {
+            expect(mapping[raw], raw).to.be.undefined;
+        });
+    });
+
+    it('bounds the humidity target to the 30-70 % his app offers', () => {
+        // Same register as the AC3421/AC3737 use for the same purpose; he confirmed the write on his
+        // AMF970 in both directions and read the range off the app (GitHub #428, 2026-12-30). Wider at
+        // the bottom than the AC3421's 40-70, which came from a different device's app.
+        expect(mapping.D03128.name).to.equal('targetHumidity');
+        expect(channelOf(mapping.D03128)).to.equal('control');
+        expect(stateCommon(mapping.D03128)).to.include({
+            type: 'number',
+            role: 'level.humidity',
+            unit: '%',
+            min: 30,
+            max: 70,
+            write: true,
+        });
+        expect(buildControlPayload({ targetHumidity: 55 })).to.deep.equal({ D03128: 55 });
+    });
+
+    it('reads the water contact from D03129 - the register that is actually in the frame', () => {
+        // The reporter first called it "D03189", and that build produced no state at all because the
+        // device never sends D03189. D03129 is in the start-up frame at 100 with a full tank.
+        expect(mapping.D03129.name).to.equal('waterPresent');
+        expect(mapping.D03189, 'D03189 appears in no frame of this device').to.be.undefined;
+    });
+
+    it('reports the water as a yes/no state, not as a fill level', () => {
+        const common = stateCommon(mapping.D03129);
+        expect(common).to.include({ type: 'boolean', write: false });
+        expect(common).to.not.have.property('unit');
+        expect(channelOf(mapping.D03129)).to.equal('status');
+        const withWater = { D03129: 100 };
+        renameReported(withWater);
+        expect(withWater).to.deep.equal({ waterPresent: true });
+        const withoutWater = { D03129: 0 };
+        renameReported(withoutWater);
+        expect(withoutWater).to.deep.equal({ waterPresent: false });
+        // Not the HTTP models' percentage name, and not the AC3737's "tank seated" either.
+        expect(mapping.D03129.name).to.not.equal('waterLevel');
+        expect(mapping.D03129.name).to.not.equal('waterTankPresent');
+    });
+
+    it('does not offer turbo - the device ignores it (GitHub #428)', () => {
+        expect(mapping.D0310C.options[18]).to.be.undefined;
+        expect(Object.values(mapping.D0310C.options)).to.have.members([
+            'auto',
+            'speed1',
+            'speed2',
+            'speed3',
+            'speed4',
+            'speed5',
+            'speed6',
+            'speed7',
+            'speed8',
+            'speed9',
+            'speed10',
+            'sleep',
+        ]);
+    });
+
+    it('maps the display choice as a control and its echo read-only', () => {
+        expect(channelOf(mapping.D0312A)).to.equal('control');
+        expect(channelOf(mapping.D0312B)).to.equal('status');
+        expect(mapping.D0312B.control).to.be.undefined;
+        expect(buildControlPayload({ preferredIndex: 'gas' })).to.deep.equal({ D0312A: 2 });
+        expect(stateCommon(mapping.D0312A).states).to.have.all.keys('allergen', 'pm2.5', 'gas');
+    });
+
+    it('grades the gas concentration read-only', () => {
+        const reported = { D03122: 3 };
+        renameReported(reported);
+        expect(reported.gasConcentration).to.equal('poor');
+        expect(mapping.D03122.control).to.be.undefined;
     });
 });

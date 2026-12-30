@@ -77,7 +77,7 @@ One naming question comes up with these devices: `preFilterCleanInHours` counts 
 
 The `AMF970` entry was built from the start-up frame of an AMF970/10 (GitHub #428) and then confirmed on that device. What it adds over the fan profiles: `control.operatingMode` (fan / circulation / heating / humidification), `control.targetTemperature` for the heater (1 - 37 °C) and `control.oscillationAngle` in degrees (0 = off, 30 - 350 in steps of 5) in place of the on/off switch of the CX7550 - all three confirmed in both directions, so the device follows ioBroker and ioBroker follows the app. The purifier readings, the display choice (`control.preferredIndex`: allergen / PM2.5 / gas - writable, the device keeps what ioBroker sets), the graded `status.gasConcentration` and the error register come with it.
 
-The humidifier side has `control.targetHumidity` in percent and `status.waterPresent` as a yes/no state. The latter is deliberately **not** a fill level: the device has no gauge, only a magnetic contact, and reports exactly two values. A water shortage also shows up in `device.error`.
+The humidifier side has `control.targetHumidity` (30 - 70 %, the range this device's app offers - the AC3421 starts at 40) and `status.waterPresent` as a yes/no state. The latter is deliberately **not** a fill level: the device has no gauge, only a magnetic contact, and reports exactly two values. A water shortage also shows up in `device.error`.
 
 The fan offers ten speeds plus auto and sleep. There is deliberately **no turbo step**: the reporter selected it and the device did nothing, so offering it would promise something that does not work. Note that "auto" is the Auto+ mode on this device.
 

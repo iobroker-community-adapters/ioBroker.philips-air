@@ -1085,7 +1085,8 @@ describe('mapping - AMF970 (GitHub #428)', () => {
         // The values the reporter's frame carried for the mapped registers (he ran the CX7550 profile,
         // so registers that profile maps are not in his log and carry plausible values here). D0520D is
         // the value he read back on request in the second round, which is what confirmed the pair.
-        // D03128 and D03189 are not in this frame - they were measured separately, see their own tests.
+        // D03129 really was in his log at 100, with a full tank - it was filed as a constant until he
+        // named it as the water contact. D03128 is not in this frame and was measured separately.
         const reported = {
             D01S05: 'AMF970/10',
             D03102: 1,
@@ -1113,6 +1114,7 @@ describe('mapping - AMF970 (GitHub #428)', () => {
             D0540A: 1800,
             D0312A: 1,
             D0312B: 1,
+            D03129: 100,
             D03133: 0,
             D03122: 1,
             D03240: 0,
@@ -1145,6 +1147,7 @@ describe('mapping - AMF970 (GitHub #428)', () => {
             wickFilterTotalHours: 1800,
             preferredIndex: 'pm2.5',
             preferredIndexReported: 'pm2.5',
+            waterPresent: true,
             displayTemperature: false,
             gasConcentration: 'good',
             error: 'none',
@@ -1228,33 +1231,44 @@ describe('mapping - AMF970 (GitHub #428)', () => {
         });
     });
 
-    it('takes the humidity target from the register the reporter wrote with the AC3421 profile', () => {
-        // Same register as the AC3421/AC3737 use for the same purpose, and he confirmed the write on
-        // his AMF970 while that profile was active (GitHub #428, 2026-12-30).
+    it('bounds the humidity target to the 30-70 % his app offers', () => {
+        // Same register as the AC3421/AC3737 use for the same purpose; he confirmed the write on his
+        // AMF970 in both directions and read the range off the app (GitHub #428, 2026-12-30). Wider at
+        // the bottom than the AC3421's 40-70, which came from a different device's app.
         expect(mapping.D03128.name).to.equal('targetHumidity');
         expect(channelOf(mapping.D03128)).to.equal('control');
-        const common = stateCommon(mapping.D03128);
-        expect(common).to.include({ type: 'number', role: 'level.humidity', unit: '%', write: true });
-        // No invented range: the AC3421's 40-70 came from that reporter's app, not from this device.
-        expect(common).to.not.have.property('min');
-        expect(common).to.not.have.property('max');
+        expect(stateCommon(mapping.D03128)).to.include({
+            type: 'number',
+            role: 'level.humidity',
+            unit: '%',
+            min: 30,
+            max: 70,
+            write: true,
+        });
         expect(buildControlPayload({ targetHumidity: 55 })).to.deep.equal({ D03128: 55 });
     });
 
+    it('reads the water contact from D03129 - the register that is actually in the frame', () => {
+        // The reporter first called it "D03189", and that build produced no state at all because the
+        // device never sends D03189. D03129 is in the start-up frame at 100 with a full tank.
+        expect(mapping.D03129.name).to.equal('waterPresent');
+        expect(mapping.D03189, 'D03189 appears in no frame of this device').to.be.undefined;
+    });
+
     it('reports the water as a yes/no state, not as a fill level', () => {
-        const common = stateCommon(mapping.D03189);
+        const common = stateCommon(mapping.D03129);
         expect(common).to.include({ type: 'boolean', write: false });
         expect(common).to.not.have.property('unit');
-        expect(channelOf(mapping.D03189)).to.equal('status');
-        const withWater = { D03189: 100 };
+        expect(channelOf(mapping.D03129)).to.equal('status');
+        const withWater = { D03129: 100 };
         renameReported(withWater);
         expect(withWater).to.deep.equal({ waterPresent: true });
-        const withoutWater = { D03189: 0 };
+        const withoutWater = { D03129: 0 };
         renameReported(withoutWater);
         expect(withoutWater).to.deep.equal({ waterPresent: false });
         // Not the HTTP models' percentage name, and not the AC3737's "tank seated" either.
-        expect(mapping.D03189.name).to.not.equal('waterLevel');
-        expect(mapping.D03189.name).to.not.equal('waterTankPresent');
+        expect(mapping.D03129.name).to.not.equal('waterLevel');
+        expect(mapping.D03129.name).to.not.equal('waterTankPresent');
     });
 
     it('does not offer turbo - the device ignores it (GitHub #428)', () => {

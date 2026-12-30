@@ -30,7 +30,7 @@ The raw values of the two fans are documented per model: [CX3550/01](https://git
 Contributing? The rules this adapter is developed by - for people and for their AI tools alike - are in [AGENTS.md](https://github.com/iobroker-community-adapters/ioBroker.philips-air/blob/master/AGENTS.md).
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 2.7.0 (2026-12-30)
 - (tt-tom17) New device model "AMF970" for the AMF970/10 Air Performer 9000 (4-in-1 purifier, fan, heater and humidifier): operating mode, heater target temperature, oscillation angle, the humidity target and the display choice as writable data points, the gas concentration and a yes/no state for the water in the tank, plus both filter pairs of the air filter and of the humidification element. Confirmed on the device (GitHub #428)
 
 ### 2.6.0 (2026-12-28)
@@ -56,13 +56,6 @@ Contributing? The rules this adapter is developed by - for people and for their 
 - (tt-tom17) A new instance now starts with the device model "Generic" (read-only values, no controls) instead of silently using the AC2889 controls; instances that already have a model keep it
 - (tt-tom17) With the device model "Generic" the log now names the model your device looks like, so you know which one to select
 - (tt-tom17) Dependencies updated
-
-### 2.2.0 (2026-09-08)
-
-- (tt-tom17) Added the combined allergen/sleep preset ("Allergie-/Ruhemodus") reported by the AC4236/14 (VMI1)
-- (tt-tom17) Classic devices now show the total filter life next to the remaining hours, plus the device language and version (VMI1)
-- (tt-tom17) The "wrong device model" warning is no longer silenced by a single register that both models use (VMI1)
-- (tt-tom17) Fixed a device attribute spelled like one of the adapter's own state names being treated as a mapped value (VMI1)
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 

@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "philips-air",
-    "version": "2.7.0-alpha.2",
+    "version": "2.7.0",
     "news": {
+      "2.7.0": {
+        "en": "New device model \"AMF970\" for the AMF970/10 Air Performer 9000 (4-in-1: purifier, fan, heater, humidifier)",
+        "de": "Neues Gerätemodell „AMF970“ für den AMF970/10 Air Performer 9000 (4-in-1: Reiniger, Ventilator, Heizung, Befeuchter)",
+        "ru": "Новая модель устройства «AMF970» для AMF970/10 Air Performer 9000 (4-в-1: очиститель, вентилятор, обогреватель, увлажнитель)",
+        "pt": "Novo modelo de dispositivo “AMF970” para o AMF970/10 Air Performer 9000 (4 em 1: purificador, ventilador, aquecedor, humidificador)",
+        "nl": "Nieuw apparaatmodel „AMF970” voor de AMF970/10 Air Performer 9000 (4-in-1: luchtreiniger, ventilator, verwarming, luchtbevochtiger)",
+        "fr": "Nouveau modèle d’appareil « AMF970 » pour l’AMF970/10 Air Performer 9000 (4 en 1 : purificateur, ventilateur, chauffage, humidificateur)",
+        "it": "Nuovo modello di dispositivo «AMF970» per l’AMF970/10 Air Performer 9000 (4 in 1: purificatore, ventilatore, riscaldamento, umidificatore)",
+        "es": "Nuevo modelo de dispositivo «AMF970» para el AMF970/10 Air Performer 9000 (4 en 1: purificador, ventilador, calefactor, humidificador)",
+        "pl": "Nowy model urządzenia „AMF970” dla AMF970/10 Air Performer 9000 (4 w 1: oczyszczacz, wentylator, ogrzewanie, nawilżacz)",
+        "uk": "Нова модель пристрою «AMF970» для AMF970/10 Air Performer 9000 (4-в-1: очищувач, вентилятор, обігрівач, зволожувач)",
+        "zh-cn": "新增设备型号“AMF970”（适用于 AMF970/10 Air Performer 9000，四合一：净化、风扇、制热、加湿）"
+      },
       "2.6.0": {
         "en": "The rules this adapter is developed by are now in `AGENTS.md` in the repository, for contributors and their AI tools alike\nNew device model \"AC0950\" for the AC0950/10",
         "de": "Die Regeln, nach denen dieser Adapter entwickelt wird, stehen jetzt in `AGENTS.md` im Repository – für Mitwirkende und ihre KI-Werkzeuge\nNeues Gerätemodell „AC0950“ für den AC0950/10",
@@ -15,7 +28,7 @@
         "pl": "Zasady, według których rozwijany jest ten adapter, znajdują się teraz w `AGENTS.md` w repozytorium – zarówno dla współtwórców, jak i ich narzędzi AI\nNowy model urządzenia „AC0950” dla AC0950/10",
         "uk": "Правила, за якими розробляється цей адаптер, тепер містяться у `AGENTS.md` у репозиторії — як для учасників, так і для їхніх ШІ-інструментів\nНова модель пристрою «AC0950» для AC0950/10",
         "zh-cn": "本适配器的开发规则现已写入仓库中的 `AGENTS.md`，供贡献者及其 AI 工具参考\n新增设备型号“AC0950”（适用于 AC0950/10）"
-    },
+      },
       "2.5.0": {
         "en": "AC3221/AC3737: the device error register is now decoded bit by bit, so combined warnings such as \"no water + pre-filter must be cleaned\" are shown in plain text instead of as an unknown code. On the AC3221 the error state appears at all for the first time - it used to sit under unknownStates (GitHub #423)\nNew device model \"AC3421\" for the AC3421/13 (purifier with humidifier): same controls as the AC3221 - including all five fan speeds and the medium step - plus the humidity target as a writable data point and all three filter pairs (pre-filter, HEPA, humidification element) (GitHub #423)",
         "de": "AC3221/AC3737: Das Fehlerregister wird jetzt Stück für Stück dekodiert, sodass Warnungen wie „kein Wasser und kein Vorfilter gereinigt werden“ statt als unbekannter Code angezeigt. Auf dem AC3221 erscheint der Fehlerstatus zum ersten Mal — früher war er unter UnknownStates (GitHub #423)\nNeues Gerätemodell „AC3421\" für den AC3421/13 (Luftreiniger mit Luftbefeuchter): Gleiche Steuerung wie der AC3221 — inklusive fünf Lüfterstufen und mittlerer Stufe — plus Feuchtesollwert als beschreibbarer Datenpunkt und alle drei Filterpaare (Vorfilter, HEPA, Befeuchtungselement) (GitHub #423)",
@@ -80,19 +93,6 @@
         "pl": "Nowe instancje startują z modelem „Generic” (tylko wartości pomiarowe), a log podaje odpowiedni model; istniejące instancje pozostają niezmienione\nZaktualizowano zależności",
         "uk": "Нові екземпляри запускаються з моделлю «Generic» (лише показники), а журнал вказує відповідну модель; наявні екземпляри залишаються незмінними\nЗалежності оновлено",
         "zh-cn": "新实例以“Generic”型号启动（仅测量值），日志会指出匹配的型号；现有实例保持不变\n依赖项已更新"
-      },
-      "2.2.0": {
-        "en": "Added the combined allergen/sleep preset (\"Allergie-/Ruhemodus\") reported by the AC4236/14 (VMI1)\nClassic devices now show the total filter life next to the remaining hours, plus the device language and version (VMI1)\nThe \"wrong device model\" warning is no longer silenced by a single register that both models use (VMI1)\nFixed a device attribute spelled like one of the adapter's own state names being treated as a mapped value (VMI1)",
-        "de": "Die vom AC4236/14 (VMI1) gemeldete Allergie-/Ruhemodus wurde hinzugefügt\nClassic-Geräte zeigen nun die Filterdauer abzüglich der Reststunden sowie Gerätesprache und -version (VMI1)\nDie Warnung „Falsches Gerätemodell“ verstummt nicht mehr durch ein Register (VMI1)\nEin Geräteattribut, das den Zustandsnamen des Adapters nachempfunden hat, wurde behoben (VMI1)",
-        "ru": "Добавлен комбинированный пресет аллерген/сон («Аллергия/Ruhemodus»), о котором сообщил AC4236/14 (VMI1)\nНа классических устройствах теперь отображается общий срок службы фильтра рядом с оставшимися часами, а также язык и версия устройства (VMI1)\nПредупреждение «неправильная модель устройства» больше не подавляется одним регистром, используемым в обеих моделях (VMI1)\nИсправлено, что атрибут устройства, написанный как одно из имен собственных состояний адаптера, рассматривался как сопоставленное значение (VMI1)",
-        "pt": "Adicionada a predefinição combinada de alérgeno/sono (“Allergie-/Ruhemodus”) pelo AC4236/14 (VMI1)\nDispositivos clássicos agora mostram a vida útil total do filtro nas horas restantes, além do idioma e versão (VMI1)\nO aviso de “modelo errado” não é mais silenciado por um único registrador usado (VMI1)\nCorrigido um atributo de dispositivo escrito como um dos nomes de estado do adaptador mapeado (VMI1)",
-        "nl": "De gecombineerde voorinstelling voor allergenen en slaap („Allergie-/Ruhemodus”) toegevoegd, zoals gerapporteerd door de AC4236/14 (VMI1)\nKlassieke apparaten tonen nu de totale levensduur van het filter naast de resterende uren, plus de taal en versie van het apparaat (VMI1)\nDe waarschuwing „verkeerd apparaatmodel” wordt niet langer gedempt door een enkel register dat beide modellen gebruiken (VMI1)\nEen apparaatkenmerk opgelost, gespeld als een van de eigen toestandsnamen van de adapter, werd behandeld als een toegewezen waarde (VMI1)",
-        "fr": "Ajout du réglage allergène/sommeil (« Allergie/Ruhemodus ») indiqué par l'AC4236/14 (VMI1)\nLes appareils classiques indiquent désormais la durée de vie totale du filtre à côté des heures restantes, ainsi que la langue et la version (VMI1)\nL'alerte « mauvais modèle d'appareil » n'est plus atténuée par le seul registre utilisé par les deux modèles (VMI1)\nCorrection d'un attribut d'appareil qui traitait le nom d'état de l'adaptateur comme une valeur mappée (VMI1)",
-        "it": "Aggiunto il preset allergene/sonno («Allergie-/Ruhemodus») riportato dall'AC4236/14 (VMI1)\nI dispositivi classici ora mostrano la durata totale del filtro oltre alle ore rimanenti, più lingua e versione (VMI1)\nL'avviso «modello errato» non è più silenziato da un registro usato da entrambi i modelli (VMI1)\nRisolto un attributo del dispositivo con i nomi di stato dell'adattatore come valore mappato (VMI1)",
-        "es": "Añadió el ajuste combinado alérgeno/sueño («Alergia/Ruhemodus») reportado por el AC4236/14 (VMI1)\nLos dispositivos clásicos muestran ahora la vida útil total del filtro junto a las horas restantes, además del idioma y la versión (VMI1)\nEl aviso de «modelo de dispositivo incorrecto» ya no lo silencia un solo registro que usen ambos modelos (VMI1)\nSe ha corregido un atributo de dispositivo escrito como uno de los estados del adaptador que se trata como un valor mapeado (VMI1)",
-        "pl": "Dodano połączone ustawienie predefiniowane alergen/sen („Allergie-/Ruhemodus”) zgłoszone przez AC4236/14 (VMI1)\nKlasyczne urządzenia pokazują teraz całkowitą żywotność filtra obok pozostałych godzin oraz język urządzenia i wersję (VMI1)\nOstrzeżenie „niewłaściwy model urządzenia” nie jest już wyciszane przez pojedynczy rejestr, którego używają oba modele (VMI1)\nNaprawiono atrybut urządzenia zapisany jak jedna z własnych nazw stanów adaptera, traktowany jako wartość odwzorowana (VMI1)",
-        "uk": "Додано комбінований попередній стиль алерген/сну («Алергія-/Ругемод»), про який повідомляє AC4236/14 (VMI1)\nКласичні пристрої тепер показують загальний термін служби фільтра поруч із рештою годин, а також мову пристрою та версію (VMI1)\nПопередження про «неправильну модель пристрою» більше не приглушується одним реєстром, який використовують обидві моделі (VMI1)\nВиправлено атрибут пристрою, написаний як одне з власних імен стану адаптера, що розглядається як відображене значення (VMI1)",
-        "zh-cn": "添加了 AC4236/14 (VMI1) 报告的综合过敏原/睡眠预设（“Allergie-/Ruhemodus”）\n现在，经典设备在剩余小时数旁边显示滤镜的总寿命，以及设备语言和版本 (VMI1)\n两种型号都使用的单个寄存器 (VMI1) 不再消除 “错误的设备型号” 警告\n修复了拼写为适配器自身状态名称的设备属性被视为映射值的问题 (VMI1)"
       }
     },
     "titleLang": {

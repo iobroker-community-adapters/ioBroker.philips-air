@@ -30,6 +30,9 @@ The raw values of the two fans are documented per model: [CX3550/01](https://git
 Contributing? The rules this adapter is developed by - for people and for their AI tools alike - are in [AGENTS.md](https://github.com/iobroker-community-adapters/ioBroker.philips-air/blob/master/AGENTS.md).
 
 ## Changelog
+
+### **WORK IN PROGRESS**
+- (copilot) Adapter requires node.js >= 22.22.2 now
 ### 2.7.0 (2026-12-30)
 - (tt-tom17) New device model "AMF970" for the AMF970/10 Air Performer 9000 (4-in-1 purifier, fan, heater and humidifier): operating mode, heater target temperature, oscillation angle, the humidity target and the display choice as writable data points, the gas concentration and a yes/no state for the water in the tank, plus both filter pairs of the air filter and of the humidification element. Confirmed on the device (GitHub #428)
 

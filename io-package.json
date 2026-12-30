@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "philips-air",
-    "version": "2.7.0-alpha.1",
+    "version": "2.7.0-alpha.2",
     "news": {
       "2.6.0": {
         "en": "The rules this adapter is developed by are now in `AGENTS.md` in the repository, for contributors and their AI tools alike\nNew device model \"AC0950\" for the AC0950/10",

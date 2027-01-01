@@ -66,7 +66,7 @@ Contributing? The rules this adapter is developed by - for people and for their 
 MIT License
 
 
-Copyright (c) 2023-2026 iobroker-community-adapters <iobroker-community-adapters@gmx.de>  
+Copyright (c) 2023-2027 iobroker-community-adapters <iobroker-community-adapters@gmx.de>  
 Copyright (c) 2020-2022 ioBroker <dogafox@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
